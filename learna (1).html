@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Learna — AI Study Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,600;1,500&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{
+  --bg:#07070a;--s1:#0e0e12;--s2:#151519;--s3:#1c1c21;--s4:#232329;
+  --bd:#28282f;--bd2:#36363f;
+  --ac:#00d4aa;--ac2:#00b894;--ar:0;--ag:212;--ab:170;
+  --adim:rgba(0,212,170,.07);--amid:rgba(0,212,170,.14);
+  --tx:#f0f0f4;--tx2:#888898;--tx3:#48485a;
+  --err:#ff5065;--info:#4da8ff;--warn:#ffb240;--grape:#9b7aff;
+  --R:11px;--Rs:7px;
+  --fh:'Playfair Display',serif;--fb:'Sora',sans-serif;--fm:'JetBrains Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--tx);font-family:var(--fb);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+#root{height:100vh;display:flex}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:3px}
+
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(var(--ar),var(--ag),var(--ab),.2)}50%{box-shadow:0 0 22px 5px rgba(var(--ar),var(--ag),var(--ab),.1)}}
+@keyframes ripple{0%{transform:scale(1);opacity:.5}100%{transform:scale(2.4);opacity:0}}
+@keyframes wave{0%,100%{height:5px}50%{height:22px}}
+@keyframes podwave{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+
+.fade-up{animation:up .32s ease forwards}
+
+/* ── Sidebar ── */
+.sb{background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0;transition:width .24s cubic-bezier(.4,0,.2,1);overflow:hidden;z-index:30;width:218px}
+.sb.slim{width:52px}
+.sb-head{display:flex;align-items:center;padding:17px 13px 13px;border-bottom:1px solid var(--bd);gap:9px;min-height:60px}
+.sb-brand h1{font-family:var(--fh);font-size:18px;color:var(--ac);letter-spacing:-.2px;white-space:nowrap;line-height:1.2}
+.sb-brand span{font-size:9.5px;color:var(--tx3);font-family:var(--fm);letter-spacing:1.4px;text-transform:uppercase;white-space:nowrap}
+.sb-brand{flex:1;min-width:0;overflow:hidden;transition:opacity .2s}
+.sb.slim .sb-brand{opacity:0;width:0;overflow:hidden}
+.sb-tog{width:24px;height:24px;flex-shrink:0;background:var(--s3);border:1px solid var(--bd);border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--tx2);font-size:12px;transition:all .14s;user-select:none}
+.sb-tog:hover{background:var(--s4);color:var(--tx);border-color:var(--bd2)}
+.sb-sec{font-size:9.5px;color:var(--tx3);font-family:var(--fm);letter-spacing:1.6px;text-transform:uppercase;padding:12px 15px 3px;white-space:nowrap;transition:opacity .2s}
+.sb.slim .sb-sec{opacity:0;height:0;padding:0}
+.nav{display:flex;align-items:center;gap:9px;padding:8px 15px;cursor:pointer;color:var(--tx2);font-size:13px;font-weight:500;border-left:2px solid transparent;transition:all .14s;user-select:none;white-space:nowrap;position:relative}
+.nav:hover{color:var(--tx);background:var(--s2)}
+.nav.on{color:var(--ac);background:var(--adim);border-left-color:var(--ac)}
+.sb.slim .nav{padding:10px;justify-content:center;border-left-color:transparent}
+.sb.slim .nav.on{background:var(--adim);border-radius:8px;margin:2px 5px}
+.sb.slim .nav-lbl{display:none}
+.nav-ic{font-size:15px;flex-shrink:0;width:18px;text-align:center}
+.sb.slim .nav:hover::after{content:attr(data-label);position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);background:var(--s4);border:1px solid var(--bd2);color:var(--tx);font-size:12px;padding:4px 10px;border-radius:6px;white-space:nowrap;z-index:100;font-family:var(--fb);pointer-events:none}
+.sb-foot{margin-top:auto;border-top:1px solid var(--bd);padding:9px 0}
+.user-row{display:flex;align-items:center;gap:8px;padding:8px 13px}
+.avatar{width:27px;height:27px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--ac),var(--info));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#07070a}
+.user-inf{min-width:0;transition:opacity .2s}
+.sb.slim .user-inf{opacity:0;width:0;overflow:hidden}
+.sb.slim .user-row{justify-content:center;padding:9px}
+
+/* ── Main ── */
+.main{flex:1;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.page{flex:1;overflow-y:auto;padding:24px 28px}
+
+/* ── UI Components ── */
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--R);padding:17px}
+.card-sm{padding:11px 13px}
+.card-lift{transition:all .18s;cursor:pointer}
+.card-lift:hover{border-color:var(--bd2);transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--Rs);font-family:var(--fb);font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:all .14s;white-space:nowrap}
+.btn-p{background:var(--ac);color:#07070a}.btn-p:hover:not(:disabled){background:var(--ac2);transform:translateY(-1px)}
+.btn-g{background:transparent;color:var(--tx2);border-color:var(--bd)}.btn-g:hover:not(:disabled){color:var(--tx);border-color:var(--bd2);background:var(--s3)}
+.btn-r{background:rgba(255,80,101,.1);color:var(--err);border-color:rgba(255,80,101,.2)}.btn-r:hover:not(:disabled){background:rgba(255,80,101,.2)}
+.btn-i{background:rgba(77,168,255,.1);color:var(--info);border-color:rgba(77,168,255,.2)}.btn-i:hover:not(:disabled){background:rgba(77,168,255,.2)}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn:disabled{opacity:.33;cursor:not-allowed}
+
+.inp,.ta,.sel{background:var(--s2);border:1px solid var(--bd);border-radius:var(--Rs);color:var(--tx);font-family:var(--fb);font-size:13.5px;padding:8px 11px;width:100%;outline:none;transition:border-color .14s}
+.inp:focus,.ta:focus,.sel:focus{border-color:var(--ac)}
+.ta{resize:vertical;min-height:86px;line-height:1.7}
+.sel{cursor:pointer}
+select option{background:var(--s2)}
+
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;font-family:var(--fm);text-transform:uppercase;letter-spacing:.5px}
+.bg{background:rgba(var(--ar),var(--ag),var(--ab),.1);color:var(--ac)}
+.bb{background:rgba(77,168,255,.1);color:var(--info)}
+.bo{background:rgba(255,178,64,.1);color:var(--warn)}
+.br{background:rgba(255,80,101,.1);color:var(--err)}
+.bp{background:rgba(155,122,255,.1);color:var(--grape)}
+
+.spin-el{width:15px;height:15px;flex-shrink:0;border:2px solid var(--bd2);border-top-color:var(--ac);border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+
+.ph{font-family:var(--fh);font-size:24px;letter-spacing:-.3px;line-height:1.2;margin-bottom:3px}
+.pm{font-family:var(--fh);font-size:17px;letter-spacing:-.2px;margin-bottom:9px}
+.ps{font-size:12.5px;color:var(--tx2);margin-bottom:20px}
+.lbl{font-size:10.5px;color:var(--tx2);font-family:var(--fm);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:6px}
+
+.tabs{display:flex;gap:2px;padding:3px;background:var(--s2);border:1px solid var(--bd);border-radius:var(--Rs);width:fit-content;margin-bottom:17px}
+.tab{padding:5px 13px;border-radius:4px;font-size:12.5px;cursor:pointer;color:var(--tx3);transition:all .14s;font-weight:500}
+.tab.on{background:var(--s4);color:var(--tx);border:1px solid var(--bd2)}
+.tab:hover:not(.on){color:var(--tx2)}
+
+.prog{background:var(--s4);border-radius:20px;height:4px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--ac),var(--info));border-radius:20px;transition:width .35s ease}
+
+.divider{height:1px;background:var(--bd);margin:15px 0}
+
+.empty{text-align:center;padding:34px 18px;color:var(--tx3)}
+.empty-ic{font-size:30px;margin-bottom:9px;opacity:.45}
+.empty h3{font-size:14px;color:var(--tx2);margin-bottom:4px;font-weight:600}
+.empty p{font-size:12.5px}
+
+/* Toast */
+.toast{position:fixed;bottom:18px;right:18px;background:var(--s2);border:1px solid var(--bd2);border-radius:var(--R);padding:11px 15px;display:flex;align-items:center;gap:9px;font-size:13px;z-index:9999;animation:up .28s ease;max-width:310px;box-shadow:0 8px 28px rgba(0,0,0,.7)}
+.toast-ok{border-color:rgba(var(--ar),var(--ag),var(--ab),.28)}
+.toast-er{border-color:rgba(255,80,101,.28)}
+.toast-in{border-color:rgba(77,168,255,.28)}
+
+/* Onboard */
+.ob{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:200;animation:fadeIn .35s ease}
+.ob-box{background:var(--s1);border:1px solid var(--bd);border-radius:18px;padding:34px;max-width:400px;width:100%;animation:up .4s ease}
+.ob-box h1{font-family:var(--fh);font-size:32px;margin-bottom:5px;line-height:1.1}
+.ob-box h1 em{color:var(--ac);font-style:italic}
+.g-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px;background:var(--s2);border:1px solid var(--bd2);border-radius:var(--Rs);color:var(--tx);font-size:14px;font-weight:600;cursor:pointer;transition:all .14s;font-family:var(--fb)}
+.g-btn:hover{background:var(--s3);border-color:var(--ac)}
+.g-logo{width:18px;height:18px;border-radius:50%;background:conic-gradient(#4285F4 0 25%,#EA4335 25% 50%,#FBBC05 50% 75%,#34A853 75%);flex-shrink:0}
+.demo-lnk{display:block;text-align:center;margin-top:8px;color:var(--tx3);font-size:12px;cursor:pointer;padding:7px;transition:color .14s;border-radius:var(--Rs)}
+.demo-lnk:hover{color:var(--tx2)}
+
+/* API Banner */
+.api-ban{background:linear-gradient(135deg,rgba(var(--ar),var(--ag),var(--ab),.05),transparent);border:1px solid rgba(var(--ar),var(--ag),var(--ab),.15);border-radius:var(--R);padding:13px 17px;display:flex;align-items:flex-start;gap:11px;margin-bottom:18px}
+
+/* Hero */
+.hero{position:relative;border-radius:15px;overflow:hidden;min-height:195px;display:flex;flex-direction:column;justify-content:flex-end;margin-bottom:18px}
+.hero-bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.hero-ov{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.9) 0%,rgba(0,0,0,.2) 65%,transparent 100%)}
+.hero-body{position:relative;z-index:2;padding:22px 22px 18px}
+.hero-greet{font-family:var(--fh);font-size:25px;color:#fff;line-height:1.2;margin-bottom:5px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.hero-greet em{color:var(--ac);font-style:italic}
+.hero-quote{font-size:12.5px;color:rgba(255,255,255,.7);font-style:italic;line-height:1.65;max-width:480px}
+.hero-author{font-size:10px;color:rgba(255,255,255,.35);margin-top:4px;font-family:var(--fm)}
+.hero-btns{position:absolute;top:11px;right:11px;z-index:3;display:flex;gap:5px}
+.hero-btn{width:27px;height:27px;border-radius:7px;background:rgba(0,0,0,.42);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.75);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12.5px;transition:all .14s}
+.hero-btn:hover{background:rgba(0,0,0,.62);color:#fff}
+
+/* Clock */
+.clock-box{background:rgba(0,0,0,.32);backdrop-filter:blur(10px);border:1px solid var(--bd);border-radius:var(--R);padding:9px 13px;flex-shrink:0}
+.clock-t{font-family:var(--fm);font-size:17px;color:var(--ac);letter-spacing:1.5px}
+.clock-d{font-size:10.5px;color:var(--tx3);margin-top:1px}
+
+/* Flashcard */
+.fc-wrap{perspective:1000px;width:100%;max-width:480px;margin:0 auto;height:210px}
+.fc-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .44s cubic-bezier(.4,0,.2,1);cursor:pointer}
+.fc-inner.flipped{transform:rotateY(180deg)}
+.fc-side{position:absolute;inset:0;background:var(--s1);border:1px solid var(--bd);border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;backface-visibility:hidden}
+.fc-side.back{background:linear-gradient(135deg,rgba(var(--ar),var(--ag),var(--ab),.07),var(--s1));border-color:rgba(var(--ar),var(--ag),var(--ab),.18);transform:rotateY(180deg)}
+.fc-tag{font-family:var(--fm);font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--tx3);margin-bottom:9px}
+.fc-txt{font-size:16px;line-height:1.55;color:var(--tx)}
+.fc-hint{font-size:11px;color:var(--tx3);margin-top:9px}
+
+/* Quiz */
+.qopt{padding:11px 14px;background:var(--s2);border:1px solid var(--bd);border-radius:var(--Rs);cursor:pointer;transition:all .14s;font-size:13.5px;text-align:left;color:var(--tx);font-family:var(--fb);width:100%;display:block;margin-bottom:8px}
+.qopt:hover:not(:disabled){border-color:var(--bd2);background:var(--s3)}
+.qopt.ok{border-color:var(--ac);background:rgba(var(--ar),var(--ag),var(--ab),.1);color:var(--ac)}
+.qopt.no{border-color:var(--err);background:rgba(255,80,101,.1);color:var(--err)}
+.qopt:disabled{cursor:default}
+
+/* Timer ring */
+.ring{position:relative;width:158px;height:158px;margin:0 auto 15px}
+.ring svg{transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:var(--s4);stroke-width:6}
+.ring-fill{fill:none;stroke:var(--ac);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.ring-fill.brk{stroke:var(--info)}
+.ring-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-time{font-family:var(--fh);font-size:29px;letter-spacing:-.5px;line-height:1}
+.ring-mode{font-size:10px;color:var(--tx3);font-family:var(--fm);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+
+/* AI output with markdown rendering */
+.ai-box{background:var(--s1);border:1px solid var(--bd);border-radius:var(--R);padding:18px;font-size:13.5px;line-height:1.88;color:var(--tx);max-height:420px;overflow-y:auto}
+.ai-box h1,.ai-box h2,.ai-box h3{font-family:var(--fh);color:var(--ac);margin:12px 0 6px;line-height:1.3}
+.ai-box h1{font-size:18px}.ai-box h2{font-size:16px}.ai-box h3{font-size:14px}
+.ai-box p{margin-bottom:10px}
+.ai-box ul,.ai-box ol{padding-left:20px;margin-bottom:10px}
+.ai-box li{margin-bottom:4px}
+.ai-box strong{color:var(--tx);font-weight:700}
+.ai-box em{color:var(--tx2)}
+.ai-box code{background:var(--s3);border:1px solid var(--bd);border-radius:4px;padding:1px 5px;font-family:var(--fm);font-size:12px;color:var(--info)}
+.ai-box pre{background:var(--s3);border:1px solid var(--bd);border-radius:8px;padding:12px;margin:10px 0;overflow-x:auto}
+.ai-box pre code{background:none;border:none;padding:0}
+.ai-box blockquote{border-left:3px solid var(--ac);padding-left:12px;color:var(--tx2);margin:10px 0}
+.ai-box hr{border:none;border-top:1px solid var(--bd);margin:14px 0}
+.ai-box table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+.ai-box th{background:var(--s3);padding:7px 10px;text-align:left;border:1px solid var(--bd);font-weight:600}
+.ai-box td{padding:7px 10px;border:1px solid var(--bd)}
+.ai-box a{color:var(--info);text-decoration:underline}
+
+/* Research / Explain */
+.src-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;background:var(--s3);border:1px solid var(--bd2);border-radius:20px;font-size:11px;color:var(--info);font-family:var(--fm);margin:3px;cursor:pointer;text-decoration:none;transition:all .14s}
+.src-pill:hover{background:rgba(77,168,255,.1);border-color:var(--info)}
+.depth-btn{padding:5px 12px;border-radius:var(--Rs);font-size:12px;cursor:pointer;border:1px solid var(--bd);background:var(--s2);color:var(--tx2);transition:all .14s;font-family:var(--fb);font-weight:500}
+.depth-btn.on{background:var(--adim);border-color:var(--ac);color:var(--ac)}
+.depth-btn:hover:not(.on){color:var(--tx);border-color:var(--bd2)}
+
+/* Settings */
+.srow{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--bd)}
+.srow:last-child{border-bottom:none}
+.srow h4{font-size:13.5px;font-weight:600;margin-bottom:2px}
+.srow p{font-size:11.5px;color:var(--tx3)}
+.tog{width:36px;height:20px;background:var(--s4);border-radius:10px;cursor:pointer;position:relative;transition:background .18s;border:1px solid var(--bd);flex-shrink:0}
+.tog.on{background:var(--ac);border-color:var(--ac)}
+.tog::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;background:var(--tx3);border-radius:50%;transition:transform .18s,background .18s}
+.tog.on::after{transform:translateX(16px);background:#07070a}
+
+/* Theme grid */
+.th-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;margin-bottom:14px}
+.th-tile{border-radius:9px;padding:9px 6px;cursor:pointer;border:2px solid transparent;text-align:center;transition:all .18s;background:var(--s2)}
+.th-tile:hover{transform:translateY(-2px);border-color:var(--bd2)}
+.th-tile.on{border-color:var(--ac)}
+.th-dot{width:28px;height:28px;border-radius:50%;margin:0 auto 5px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.th-name{font-size:9.5px;color:var(--tx2);font-family:var(--fm)}
+.th-tile.on .th-name{color:var(--ac)}
+.hue-sl{width:100%;height:13px;border-radius:7px;cursor:pointer;background:linear-gradient(to right,#f00,#ff8000,#ff0,#0f0,#0ff,#00f,#80f,#f00);border:1px solid var(--bd2);outline:none;-webkit-appearance:none;appearance:none}
+.hue-sl::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.3);box-shadow:0 2px 5px rgba(0,0,0,.4);cursor:pointer}
+
+/* Wallpaper */
+.wp-modal{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:500;display:flex;align-items:center;justify-content:center;animation:fadeIn .18s ease}
+.wp-box{background:var(--s1);border:1px solid var(--bd2);border-radius:15px;padding:20px;max-width:490px;width:100%;max-height:86vh;overflow-y:auto;animation:up .28s ease}
+.wp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:15px}
+.wp-item{width:100%;aspect-ratio:16/9;border-radius:7px;cursor:pointer;border:2px solid transparent;background-size:cover;background-position:center;transition:all .17s;position:relative;overflow:hidden}
+.wp-item:hover{transform:scale(1.03);border-color:var(--bd2)}
+.wp-item.on{border-color:var(--ac)}
+.wp-lbl{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.65);font-size:9.5px;padding:3px 5px;color:#fff;font-family:var(--fm);text-align:center}
+.wp-drop{border:2px dashed var(--bd2);border-radius:var(--R);padding:17px;text-align:center;cursor:pointer;transition:all .14s}
+.wp-drop:hover{border-color:var(--ac);background:var(--adim)}
+
+/* Status bar */
+.sbar{display:flex;align-items:center;gap:9px;padding:10px 13px;background:var(--s2);border:1px solid var(--bd);border-radius:var(--Rs);margin-bottom:13px;font-size:13px;color:var(--tx2)}
+
+/* Voice */
+.mic-btn{width:62px;height:62px;border-radius:50%;background:var(--s3);border:2px solid var(--bd2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:25px;transition:all .2s;position:relative;flex-shrink:0}
+.mic-btn:hover{border-color:var(--ac);background:var(--adim)}
+.mic-btn.listening{background:rgba(var(--ar),var(--ag),var(--ab),.14);border-color:var(--ac);animation:glow 1.5s ease infinite}
+.mic-btn.listening::before,.mic-btn.listening::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(var(--ar),var(--ag),var(--ab),.3);animation:ripple 1.5s ease-out infinite}
+.mic-btn.listening::after{animation-delay:.6s}
+.vbars{display:flex;align-items:center;gap:3px;height:24px}
+.vbar{width:3px;background:var(--ac);border-radius:2px;animation:wave .65s ease infinite}
+.vbar:nth-child(2){animation-delay:.1s}.vbar:nth-child(3){animation-delay:.2s}.vbar:nth-child(4){animation-delay:.15s}.vbar:nth-child(5){animation-delay:.05s}
+.spk-btn{width:26px;height:26px;border-radius:6px;background:var(--s3);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;transition:all .14s;flex-shrink:0}
+.spk-btn:hover{background:var(--adim);border-color:var(--ac)}
+.spk-btn.active{background:var(--adim);border-color:var(--ac);color:var(--ac)}
+.spd-btn{padding:3px 8px;border-radius:4px;font-size:11px;font-family:var(--fm);cursor:pointer;border:1px solid var(--bd);background:var(--s3);color:var(--tx2);transition:all .14s}
+.spd-btn.on{background:var(--adim);border-color:var(--ac);color:var(--ac)}
+
+/* Podcast */
+.pod-card{background:linear-gradient(135deg,var(--s1),var(--s2));border:1px solid var(--bd);border-radius:var(--R);padding:18px;position:relative;overflow:hidden}
+.pod-card::before{content:'';position:absolute;top:-28px;right:-28px;width:100px;height:100px;border-radius:50%;background:radial-gradient(rgba(var(--ar),var(--ag),var(--ab),.1),transparent 70%)}
+.pod-cover{width:76px;height:76px;border-radius:11px;background:linear-gradient(135deg,rgba(var(--ar),var(--ag),var(--ab),.25),rgba(77,168,255,.15));display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0;border:1px solid rgba(var(--ar),var(--ag),var(--ab),.18)}
+.pod-wf{display:flex;align-items:center;gap:2px;height:30px;justify-content:center}
+.pod-bar{width:3px;border-radius:2px;background:var(--ac);min-height:3px;transition:height .1s ease}
+.pod-prog{width:100%;height:4px;background:var(--s4);border-radius:4px;cursor:pointer}
+.pod-prog-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--ac),var(--info))}
+.pod-ctrl{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .14s;font-size:14px;border:1px solid var(--bd2);background:var(--s3)}
+.pod-ctrl:hover{background:var(--adim);border-color:var(--ac)}
+.pod-ctrl.main{width:46px;height:46px;font-size:18px;background:var(--ac);border-color:var(--ac);color:#07070a}
+.pod-ctrl.main:hover{background:var(--ac2);transform:scale(1.05)}
+.pod-time{font-family:var(--fm);font-size:10px;color:var(--tx3)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useMemo,useCallback}=React;
+
+/* ═══════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════ */
+function useLS(key,def){
+  const[v,sv]=useState(()=>{try{const r=localStorage.getItem(key);return r?JSON.parse(r):def;}catch{return def;}});
+  const set=useCallback(nv=>{sv(nv);try{localStorage.setItem(key,JSON.stringify(nv));}catch{};},[key]);
+  return[v,set];
+}
+
+/* Robust JSON extractor */
+function extractJSON(raw){
+  if(!raw||typeof raw!=='string')throw new Error('Empty AI response');
+  let s=raw.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'').trim();
+  const st=s.search(/[\[{]/);
+  if(st===-1)throw new Error('No JSON structure found in response');
+  s=s.slice(st);
+  const op=s[0],cl=op==='['?']':'}';
+  let d=0,end=-1;
+  for(let i=0;i<s.length;i++){if(s[i]===op)d++;else if(s[i]===cl){d--;if(d===0){end=i;break;}}}
+  if(end!==-1)s=s.slice(0,end+1);
+  s=s.replace(/,(\s*[}\]])/g,'$1').replace(/([{,]\s*)(\w+)(\s*:)/g,'$1"$2"$3');
+  try{return JSON.parse(s);}catch{try{return Function('"use strict";return('+s+')')();}catch(e){throw new Error('JSON parse failed: '+e.message);}}
+}
+
+/* Simple markdown → HTML renderer */
+function renderMD(text){
+  if(!text)return'';
+  let h=text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^#{3}\s(.+)$/gm,'<h3>$1</h3>')
+    .replace(/^#{2}\s(.+)$/gm,'<h2>$1</h2>')
+    .replace(/^#{1}\s(.+)$/gm,'<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/^---+$/gm,'<hr/>')
+    .replace(/^\|\s*(.+?)\s*\|(.+)$/gm,(m,a,b)=>{
+      const cells=b.split('|').filter(Boolean).map(c=>`<td>${c.trim()}</td>`).join('');
+      return`<tr><th>${a.trim()}</th>${cells}</tr>`;
+    })
+    .replace(/(<tr>.*<\/tr>\n?)+/g,m=>`<table>${m}</table>`)
+    .replace(/^>\s(.+)$/gm,'<blockquote>$1</blockquote>')
+    .replace(/^[\*\-]\s(.+)$/gm,'<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/g,m=>`<ul>${m}</ul>`)
+    .replace(/^\d+\.\s(.+)$/gm,'<li>$1</li>')
+    .replace(/\n{2,}/g,'</p><p>')
+    .replace(/\n/g,'<br/>');
+  return`<p>${h}</p>`;
+}
+
+function MDBox({text,className='ai-box'}){
+  return<div className={className} dangerouslySetInnerHTML={{__html:renderMD(text)}}/>;
+}
+
+/* ═══════════════════════════════════════
+   AI ENGINE — professional grade
+═══════════════════════════════════════ */
+const AI={
+  url(prov,key){
+    if(prov==='groq')return'https://api.groq.com/openai/v1/chat/completions';
+    if(prov==='openai')return'https://api.openai.com/v1/chat/completions';
+    if(prov==='anthropic')return'https://api.anthropic.com/v1/messages';
+    if(prov==='gemini')return`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`;
+    throw new Error('Unknown provider: '+prov);
+  },
+  hdrs(prov,key){
+    if(prov==='groq'||prov==='openai')return{'Content-Type':'application/json','Authorization':`Bearer ${key}`};
+    if(prov==='anthropic')return{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
+    return{'Content-Type':'application/json'};
+  },
+  body(prov,sys,usr,stream,model){
+    const m=model||(prov==='groq'?'llama-3.3-70b-versatile':prov==='openai'?'gpt-4o-mini':'claude-haiku-4-5-20251001');
+    if(prov==='groq'||prov==='openai')return JSON.stringify({model:m,messages:[{role:'system',content:sys},{role:'user',content:usr}],max_tokens:4096,temperature:0.3,stream:!!stream});
+    if(prov==='anthropic')return JSON.stringify({model:m,max_tokens:4096,system:sys,messages:[{role:'user',content:usr}],stream:!!stream});
+    if(prov==='gemini')return JSON.stringify({contents:[{parts:[{text:`${sys}\n\n${usr}`}]}],generationConfig:{maxOutputTokens:4096,temperature:0.3}});
+    throw new Error('Unknown provider');
+  },
+  async parseErr(res,prov){
+    let msg=`${prov} error ${res.status}`;
+    try{const e=await res.json();msg=e.error?.message||e.message||msg;}catch{}
+    if(res.status===429)msg='Rate limit hit. Wait 30 seconds and try again, or switch to Groq (unlimited free).';
+    if(res.status===401)msg='Invalid API key. Double-check it in Settings.';
+    throw new Error(msg);
+  },
+  async streamOAI(res,cb){
+    const rd=res.body.getReader();const dc=new TextDecoder();let full='';
+    while(true){
+      const{done,val}=await rd.read().catch(()=>({done:true}));
+      if(done)break;
+      for(const ln of dc.decode(val,{stream:true}).split('\n')){
+        const l=ln.trim();
+        if(!l.startsWith('data:'))continue;
+        const d=l.slice(5).trim();
+        if(d==='[DONE]')break;
+        try{const o=JSON.parse(d);const c=o.choices?.[0]?.delta?.content||'';if(c){full+=c;cb(full);}}catch{}
+      }
+    }
+    return full;
+  },
+  async streamAnt(res,cb){
+    const rd=res.body.getReader();const dc=new TextDecoder();let full='';
+    while(true){
+      const{done,val}=await rd.read().catch(()=>({done:true}));
+      if(done)break;
+      for(const ln of dc.decode(val,{stream:true}).split('\n')){
+        const l=ln.trim();
+        if(!l.startsWith('data:'))continue;
+        try{const o=JSON.parse(l.slice(5).trim());if(o.type==='content_block_delta'&&o.delta?.type==='text_delta'){const c=o.delta.text||'';if(c){full+=c;cb(full);}}}catch{}
+      }
+    }
+    return full;
+  },
+
+  /* Non-streaming call */
+  async call(key,prov,sys,usr,model){
+    if(!key)throw new Error('No API key. Go to Settings → add your free Groq key.');
+    const res=await fetch(this.url(prov,key),{method:'POST',headers:this.hdrs(prov,key),body:this.body(prov,sys,usr,false,model)});
+    if(!res.ok)await this.parseErr(res,prov);
+    const d=await res.json();
+    if(prov==='gemini')return d.candidates?.[0]?.content?.parts?.[0]?.text||'';
+    if(prov==='anthropic')return d.content?.[0]?.text||'';
+    return d.choices?.[0]?.message?.content||'';
+  },
+
+  /* Streaming call */
+  async stream(key,prov,sys,usr,cb,model){
+    if(!key)throw new Error('No API key. Go to Settings → add your free Groq key.');
+    if(prov==='gemini'){const t=await this.call(key,prov,sys,usr);cb(t);return t;}
+    const res=await fetch(this.url(prov,key),{method:'POST',headers:this.hdrs(prov,key),body:this.body(prov,sys,usr,true,model)});
+    if(!res.ok)await this.parseErr(res,prov);
+    return prov==='anthropic'?await this.streamAnt(res,cb):await this.streamOAI(res,cb);
+  },
+
+  /* JSON call with retry */
+  async json(key,prov,sys,usr,retries=2){
+    const s=sys+'\n\nCRITICAL INSTRUCTION: Respond with ONLY a valid JSON array or object. No markdown, no code fences, no explanations, no text before or after. Start immediately with [ or {.';
+    for(let i=0;i<=retries;i++){
+      try{const raw=await this.call(key,prov,s,usr);return extractJSON(raw);}
+      catch(e){if(i===retries)throw e;await new Promise(r=>setTimeout(r,700));}
+    }
+  },
+
+  /* RESEARCH call — deep multi-step explanation */
+  async research(key,prov,query,context,onChunk){
+    const sys=`You are Learna's Research Engine — an expert academic tutor with deep knowledge across all subjects.
+
+Your job is to provide the most thorough, accurate, and educational explanation possible.
+
+FORMAT YOUR RESPONSE WITH:
+- Clear headings using ## and ###
+- Well-structured paragraphs
+- Bullet points where appropriate  
+- **Bold** key terms
+- Examples and analogies to aid understanding
+- Real-world applications
+- Common misconceptions addressed
+- A summary at the end
+
+QUALITY STANDARDS:
+- Be academically accurate and precise
+- Use clear, accessible language
+- Provide depth appropriate to the question
+- Include relevant formulas, dates, or data when applicable
+- Structure from fundamentals to advanced concepts
+- Connect concepts to broader context
+
+IMPORTANT: Be comprehensive. Don't give a surface-level answer — dig deep.`;
+
+    const userPrompt=`${query}${context?`\n\nStudent's uploaded study material for context:\n${context.slice(0,3000)}`:''}`;
+    return await this.stream(key,prov,sys,userPrompt,onChunk);
+  }
+};
+
+/* PDF extractor */
+async function readPDF(file){
+  const lib=window['pdfjs-dist/build/pdf'];
+  if(!lib)throw new Error('PDF.js not loaded. Refresh the page.');
+  lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const buf=await file.arrayBuffer();
+  const pdf=await lib.getDocument({data:new Uint8Array(buf)}).promise;
+  const nPages=Math.min(pdf.numPages,60);
+  let text='';
+  for(let i=1;i<=nPages;i++){
+    const page=await pdf.getPage(i);
+    const content=await page.getTextContent();
+    const pt=content.items.filter(x=>x.str).map(x=>x.str).join(' ').replace(/\s+/g,' ').trim();
+    if(pt)text+=`\n\n[Page ${i}]\n${pt}`;
+  }
+  if(pdf.numPages>60)text+=`\n\n[Showing first 60 of ${pdf.numPages} pages]`;
+  const res=text.trim();
+  if(res.length<50)throw new Error('No readable text found in this PDF. It may be a scanned image. Use ilovepdf.com/ocr-pdf to convert it first.');
+  return res;
+}
+
+/* Wallpapers & Themes */
+const WPS=[
+  {id:'default',label:'Default',css:'#07070a'},
+  {id:'aurora',label:'Aurora',css:'linear-gradient(135deg,#07070c,#0b1d29 45%,#071812)'},
+  {id:'cosmos',label:'Cosmos',css:'radial-gradient(ellipse at 25% 45%,#17082a,#07070f 65%)'},
+  {id:'forest',label:'Forest',css:'linear-gradient(150deg,#050e05,#08110e,#040705)'},
+  {id:'ocean',label:'Ocean',css:'linear-gradient(150deg,#020a16,#031320,#05101e)'},
+  {id:'ember',label:'Ember',css:'linear-gradient(150deg,#160704,#1a090c,#0a070e)'},
+  {id:'frost',label:'Frost',css:'linear-gradient(135deg,#070b0f,#0d161e,#070c10)'},
+  {id:'dusk',label:'Dusk',css:'linear-gradient(160deg,#0e0713,#150c18,#09070f)'},
+  {id:'sand',label:'Sand',css:'linear-gradient(150deg,#0f0d05,#161209,#0d0b05)'},
+];
+
+const THEMES=[
+  {id:'teal',n:'Teal',a:'#00d4aa',r:0,g:212,b:170},
+  {id:'sky',n:'Sky',a:'#38bdf8',r:56,g:189,b:248},
+  {id:'violet',n:'Violet',a:'#a78bfa',r:167,g:139,b:250},
+  {id:'rose',n:'Rose',a:'#fb7185',r:251,g:113,b:133},
+  {id:'amber',n:'Amber',a:'#fbbf24',r:251,g:191,b:36},
+  {id:'lime',n:'Lime',a:'#a3e635',r:163,g:230,b:53},
+  {id:'coral',n:'Coral',a:'#ff7c5c',r:255,g:124,b:92},
+  {id:'cyan',n:'Cyan',a:'#22d3ee',r:34,g:211,b:238},
+  {id:'pink',n:'Pink',a:'#f472b6',r:244,g:114,b:182},
+  {id:'indigo',n:'Indigo',a:'#818cf8',r:129,g:140,b:248},
+  {id:'orange',n:'Orange',a:'#fb923c',r:251,g:146,b:60},
+  {id:'mint',n:'Mint',a:'#6ee7b7',r:110,g:231,b:183},
+  {id:'gold',n:'Gold',a:'#eab308',r:234,g:179,b:8},
+  {id:'plum',n:'Plum',a:'#c084fc',r:192,g:132,b:252},
+  {id:'pearl',n:'Pearl',a:'#e2e8f0',r:226,g:232,b:240},
+];
+
+function applyTheme(t){
+  const R=document.documentElement;
+  R.style.setProperty('--ac',t.a);R.style.setProperty('--ac2',t.a);
+  R.style.setProperty('--ar',t.r);R.style.setProperty('--ag',t.g);R.style.setProperty('--ab',t.b);
+  R.style.setProperty('--adim',`rgba(${t.r},${t.g},${t.b},0.07)`);
+  R.style.setProperty('--amid',`rgba(${t.r},${t.g},${t.b},0.14)`);
+}
+function hue2hex(h){const s=.85,l=.58;const a=s*Math.min(l,1-l);const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};return`#${f(0)}${f(8)}${f(4)}`;}
+function hex2rgb(h){return{r:parseInt(h.slice(1,3),16),g:parseInt(h.slice(3,5),16),b:parseInt(h.slice(5,7),16)};}
+
+const QUOTES=[
+  {q:"The secret of getting ahead is getting started.",a:"Mark Twain"},
+  {q:"An investment in knowledge pays the best interest.",a:"Benjamin Franklin"},
+  {q:"Education is not the filling of a pail, but the lighting of a fire.",a:"W.B. Yeats"},
+  {q:"The more that you read, the more things you will know.",a:"Dr. Seuss"},
+  {q:"The beautiful thing about learning is that nobody can take it away from you.",a:"B.B. King"},
+  {q:"Push yourself — because no one else is going to do it for you.",a:"Unknown"},
+  {q:"The expert in anything was once a beginner.",a:"Helen Hayes"},
+  {q:"Learning never exhausts the mind.",a:"Leonardo da Vinci"},
+  {q:"Success is the sum of small efforts, repeated day in and day out.",a:"Robert Collier"},
+  {q:"Don't watch the clock. Do what it does. Keep going.",a:"Sam Levenson"},
+  {q:"Strive for progress, not perfection.",a:"Unknown"},
+  {q:"Small daily improvements over time lead to stunning results.",a:"Robin Sharma"},
+  {q:"Today a reader, tomorrow a leader.",a:"Margaret Fuller"},
+  {q:"Knowledge is power. Information is liberating.",a:"Kofi Annan"},
+  {q:"Believe you can and you're halfway there.",a:"Theodore Roosevelt"},
+  {q:"It does not matter how slowly you go as long as you do not stop.",a:"Confucius"},
+  {q:"Your future is created by what you do today.",a:"Robert Kiyosaki"},
+  {q:"Great things are done by a series of small things brought together.",a:"Van Gogh"},
+  {q:"Hardships often prepare ordinary people for an extraordinary destiny.",a:"C.S. Lewis"},
+  {q:"Dream big, start small, act now.",a:"Robin Sharma"},
+];
+function getDQ(){
+  const day=new Date().toDateString();
+  try{const s=JSON.parse(localStorage.getItem('lrn_dq')||'{}');if(s.day===day)return s.q;}catch{}
+  const q=QUOTES[Math.floor(Math.random()*QUOTES.length)];
+  try{localStorage.setItem('lrn_dq',JSON.stringify({day,q}));}catch{}
+  return q;
+}
+
+/* ═══════════════════════════════════════
+   SMALL COMPONENTS
+═══════════════════════════════════════ */
+function Clock(){
+  const[t,setT]=useState(new Date());
+  useEffect(()=>{const id=setInterval(()=>setT(new Date()),1000);return()=>clearInterval(id)},[]);
+  const p=n=>String(n).padStart(2,'0');
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const mons=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return<div className="clock-box"><div className="clock-t">{p(t.getHours())}:{p(t.getMinutes())}:{p(t.getSeconds())}</div><div className="clock-d">{days[t.getDay()]}, {mons[t.getMonth()]} {t.getDate()}</div></div>;
+}
+
+function Toast({msg,type,onClose}){
+  useEffect(()=>{const id=setTimeout(onClose,4500);return()=>clearTimeout(id)},[]);
+  const ic=type==='success'?'✓':type==='error'?'✕':'ℹ';
+  const cl=type==='success'?'var(--ac)':type==='error'?'var(--err)':'var(--info)';
+  return<div className={`toast ${type==='success'?'toast-ok':type==='error'?'toast-er':'toast-in'}`}><span style={{color:cl,fontWeight:700,fontSize:14,flexShrink:0}}>{ic}</span><span style={{flex:1,fontSize:13}}>{msg}</span><button onClick={onClose} style={{background:'none',border:'none',color:'var(--tx3)',cursor:'pointer',fontSize:13,flexShrink:0}}>✕</button></div>;
+}
+function SBar({text}){return<div className="sbar"><span className="spin-el"/><span>{text}</span></div>;}
+
+function WallpaperPicker({current,onSelect,onClose}){
+  const ref=useRef();
+  return(
+    <div className="wp-modal" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <div className="wp-box">
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:15}}>
+          <div style={{fontFamily:'var(--fh)',fontSize:18}}>Choose Wallpaper</div>
+          <button className="btn btn-g btn-sm" onClick={onClose}>✕ Close</button>
+        </div>
+        <div className="lbl" style={{marginBottom:9}}>Gradient Presets</div>
+        <div className="wp-grid">
+          {WPS.map(w=><div key={w.id} className={`wp-item ${current===w.id?'on':''}`} style={{background:w.css}} onClick={()=>onSelect(w.id,null)}><div className="wp-lbl">{w.label}</div></div>)}
+        </div>
+        <div className="lbl" style={{marginBottom:7}}>Custom Image</div>
+        <div className="wp-drop" onClick={()=>ref.current.click()}>
+          <div style={{fontSize:20,marginBottom:5}}>🖼</div>
+          <div style={{fontWeight:600,fontSize:13}}>Upload your own image</div>
+          <div style={{fontSize:11.5,color:'var(--tx3)',marginTop:3}}>JPG, PNG, WEBP — any photo from your device</div>
+          <input ref={ref} type="file" accept="image/*" style={{display:'none'}} onChange={e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>onSelect('custom',ev.target.result);r.readAsDataURL(f);}}/>
+        </div>
+        {current==='custom'&&<button className="btn btn-r btn-sm" style={{marginTop:9}} onClick={()=>onSelect('default',null)}>Remove custom image</button>}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════ */
+function Dashboard({user,notes,flashcards,quizScores,setPage,wallpaper,wallpaperImg,openWP}){
+  const total=flashcards.reduce((a,d)=>a+d.cards.length,0);
+  const avg=quizScores.length?Math.round(quizScores.reduce((s,v)=>s+v,0)/quizScores.length):0;
+  const streak=parseInt(localStorage.getItem('streak')||'0');
+  const quote=useMemo(()=>getDQ(),[]);
+  const wpObj=WPS.find(w=>w.id===wallpaper)||WPS[0];
+  const bgStyle=wallpaperImg?{backgroundImage:`url(${wallpaperImg})`,backgroundSize:'cover',backgroundPosition:'center'}:{background:wpObj.css};
+  const hr=new Date().getHours();
+  const greet=hr<5?'Good night':hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+  return(
+    <div className="fade-up">
+      <div className="hero">
+        <div className="hero-bg" style={bgStyle}/>
+        <div className="hero-ov"/>
+        <div className="hero-btns"><div className="hero-btn" onClick={openWP} title="Change wallpaper">🖼</div></div>
+        <div className="hero-body">
+          <div className="hero-greet">{greet}, <em>{user.name.split(' ')[0]}</em></div>
+          <div className="hero-quote">"{quote.q}"</div>
+          <div className="hero-author">— {quote.a}</div>
+        </div>
+      </div>
+      <div className="g4" style={{marginBottom:16}}>
+        {[{ic:'📚',l:'Notes',v:notes.length,c:'var(--ac)'},{ic:'🎴',l:'Cards',v:total,c:'var(--info)'},{ic:'🎯',l:'Avg Score',v:`${avg}%`,c:'var(--warn)'},{ic:'🔥',l:'Streak',v:`${streak}d`,c:'var(--grape)'}].map((s,i)=>(
+          <div key={i} className="card" style={{textAlign:'center'}}>
+            <div style={{fontSize:19,marginBottom:6}}>{s.ic}</div>
+            <div style={{fontFamily:'var(--fh)',fontSize:24,color:s.c,lineHeight:1}}>{s.v}</div>
+            <div style={{fontSize:10,color:'var(--tx3)',marginTop:3,fontFamily:'var(--fm)',textTransform:'uppercase',letterSpacing:'.8px'}}>{s.l}</div>
+          </div>
+        ))}
+      </div>
+      <div className="g2" style={{marginBottom:16}}>
+        <div className="card">
+          <div className="pm">Quick Access</div>
+          {[{ic:'📄',l:'Upload PDF or notes',p:'upload'},{ic:'🔍',l:'Research & Explain topic',p:'research'},{ic:'🎴',l:'Generate flashcards',p:'flashcards'},{ic:'🎯',l:'Take a quiz',p:'quiz'},{ic:'💬',l:'AI Tutor chat',p:'chat'},{ic:'🎤',l:'Voice Tutor',p:'voice'},{ic:'🎙',l:'AI Podcast',p:'podcast'},{ic:'⏱',l:'Pomodoro Timer',p:'timer'}].map(a=>(
+            <button key={a.p} className="btn btn-g" style={{justifyContent:'flex-start',width:'100%',marginBottom:6}} onClick={()=>setPage(a.p)}>
+              <span>{a.ic}</span><span>{a.l}</span>
+            </button>
+          ))}
+        </div>
+        <div className="card">
+          <div className="pm">Recent Uploads</div>
+          {notes.length===0?<div className="empty" style={{padding:'14px 0'}}><div className="empty-ic">📂</div><p>No uploads yet</p></div>:
+          notes.slice(-7).reverse().map((n,i)=>(
+            <div key={i} style={{display:'flex',alignItems:'center',gap:8,padding:'6px 0',borderBottom:'1px solid var(--bd)'}}>
+              <span style={{fontSize:14}}>{n.type==='pdf'?'📄':n.type==='youtube'?'▶️':'📝'}</span>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:12.5,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{n.title}</div>
+                <div style={{fontSize:10.5,color:'var(--tx3)'}}>{n.date}</div>
+              </div>
+              <span className={`badge ${n.type==='pdf'?'bo':n.type==='youtube'?'br':'bb'}`}>{n.type}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="pm">Study Tips from Learna</div>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:9}}>
+        {[
+          {n:'01',t:'Review flashcards right before sleeping. Your brain rehearses memories during deep sleep — the last thing you reviewed gets the most repetition.'},
+          {n:'02',t:'Stop highlighting, start recalling. Close your notes and write everything you remember. Active recall is 3× more effective than passive re-reading.'},
+          {n:'03',t:'Study in 25-minute blocks with real breaks. Attention drops sharply after 30 minutes. Short focused sprints always beat long exhausted sessions.'},
+          {n:'04',t:'Teach what you just learned out loud to yourself or anyone. If you can\'t explain it simply, you haven\'t understood it yet — this is the Feynman technique.'},
+          {n:'05',t:'Space your reviews: today → 1 day → 3 days → 7 days → 14 days. This is spaced repetition and it\'s the most efficient memorisation method discovered.'},
+          {n:'06',t:'Mix subjects in one session rather than one topic for hours. Interleaving actually improves long-term retention of all subjects studied together.'},
+        ].map(tip=>(
+          <div key={tip.n} className="card" style={{display:'flex',gap:9,alignItems:'flex-start'}}>
+            <span style={{fontFamily:'var(--fm)',fontSize:10,color:'var(--ac)',background:'var(--adim)',padding:'2px 6px',borderRadius:4,flexShrink:0,marginTop:2}}>{tip.n}</span>
+            <span style={{fontSize:12.5,color:'var(--tx2)',lineHeight:1.7}}>{tip.t}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   RESEARCH & EXPLAIN — the most powerful page
+═══════════════════════════════════════ */
+function Research({notes,apiKey,provider,showToast}){
+  const[query,setQuery]=useState('');
+  const[result,setResult]=useState('');
+  const[loading,setLoading]=useState(false);
+  const[status,setStatus]=useState('');
+  const[depth,setDepth]=useState('standard');
+  const[history,setHistory]=useLS('lrn_research',[]);
+
+  const depthMap={
+    quick:{label:'Quick Answer',icon:'⚡',desc:'Concise 2-3 paragraph answer',tokens:800,temp:0.3},
+    standard:{label:'Standard',icon:'📖',desc:'Thorough explanation with examples',tokens:1800,temp:0.3},
+    deep:{label:'Deep Dive',icon:'🔬',desc:'Academic depth — all concepts, proofs, context',tokens:4096,temp:0.25},
+    compare:{label:'Compare & Contrast',icon:'⚖',desc:'Analyzes multiple sides or approaches',tokens:2000,temp:0.3},
+    simple:{label:'Simplify',icon:'🧩',desc:'Explain like I\'m 10 — no jargon',tokens:1000,temp:0.4},
+  };
+
+  const sysPrompts={
+    quick:`You are an expert academic tutor. Give a clear, accurate, concise answer. Use markdown formatting with **bold** for key terms. Be direct and precise.`,
+    standard:`You are Learna's Research Engine — an expert academic tutor. Provide a thorough, well-structured explanation using markdown:
+- ## Main heading for the topic
+- ### Sub-sections for different aspects  
+- **Bold** all key terms and concepts
+- Include examples and real-world applications
+- Address common misconceptions
+- End with a "## Key Takeaways" section`,
+    deep:`You are Learna's Deep Research Engine — write at university textbook quality. Structure your response:
+## Introduction
+Brief overview and why this matters
+
+## Core Concepts
+Detailed explanation of all fundamental principles with formulas/dates/data where relevant
+
+## How It Works / Mechanism
+Step-by-step breakdown
+
+## Examples & Applications
+Multiple concrete examples
+
+## Common Misconceptions
+What people often get wrong
+
+## Advanced Considerations
+Deeper nuances and edge cases
+
+## Connections to Other Topics
+How this connects to related fields
+
+## Summary
+The most important points in 5 bullets
+
+Use **bold** for all key terms. Be academically precise.`,
+    compare:`You are an expert analyst and tutor. When asked to compare topics, provide:
+## Overview
+Brief intro to both/all items
+
+## Key Similarities
+What they share in common
+
+## Key Differences  
+A clear comparison (use a table if helpful)
+
+## When to Use / Choose Each
+Practical guidance
+
+## Pros and Cons
+Structured analysis
+
+## Verdict / Conclusion
+Clear recommendation or synthesis
+
+Use **bold** for key terms and markdown tables where helpful.`,
+    simple:`You are a brilliant teacher who can explain anything to a 10-year-old. Your rules:
+1. No jargon — replace every technical term with a simple word or analogy
+2. Use fun, relatable examples from everyday life
+3. Short sentences. Short paragraphs.
+4. Use analogies like "it's like when..." 
+5. Break complex ideas into tiny digestible steps
+6. End with "The Big Idea" — one sentence that captures everything
+
+Format with clear headings. Be warm and encouraging.`,
+  };
+
+  const run=async()=>{
+    if(!query.trim()||loading)return;
+    setLoading(true);setResult('');
+    const ctx=notes.slice(-5).map(n=>`[${n.title}]: ${(n.content||'').slice(0,400)}`).join('\n');
+    const dm=depthMap[depth];
+    setStatus(`${dm.icon} ${dm.label} — thinking deeply...`);
+    try{
+      let full='';
+      await AI.stream(apiKey,provider,sysPrompts[depth],
+        `${query}${ctx?`\n\nStudent context notes:\n${ctx}`:''}`,
+        chunk=>{full=chunk;setResult(chunk);setStatus('');},
+      );
+      const entry={id:Date.now(),q:query,result:full,depth,date:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+      setHistory(h=>[entry,...h.slice(0,14)]);
+      showToast('Research complete!','success');
+    }catch(e){showToast(e.message,'error');}
+    setLoading(false);setStatus('');
+  };
+
+  const[histOpen,setHistOpen]=useState(false);
+
+  return(
+    <div className="fade-up">
+      <div style={{marginBottom:18}}>
+        <div className="ph">Research & Explain</div>
+        <div className="ps">Ask anything — get deep, thorough, academically accurate explanations</div>
+      </div>
+      <div className="card" style={{marginBottom:16}}>
+        <div style={{marginBottom:13}}>
+          <label className="lbl">What do you want to understand?</label>
+          <textarea className="ta" style={{minHeight:80,fontSize:14}} placeholder="e.g. Explain how photosynthesis works in detail&#10;Compare mitosis vs meiosis&#10;What caused World War 1?&#10;How does quantum entanglement work?&#10;Explain Newton's laws with examples..." value={query} onChange={e=>setQuery(e.target.value)}
+            onKeyDown={e=>{if(e.key==='Enter'&&e.ctrlKey)run();}}/>
+          <div style={{fontSize:11,color:'var(--tx3)',marginTop:4}}>Ctrl+Enter to search</div>
+        </div>
+        <div style={{marginBottom:14}}>
+          <label className="lbl">Explanation Style</label>
+          <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+            {Object.entries(depthMap).map(([k,v])=>(
+              <button key={k} className={`depth-btn ${depth===k?'on':''}`} onClick={()=>setDepth(k)} title={v.desc}>
+                {v.icon} {v.label}
+              </button>
+            ))}
+          </div>
+          <div style={{fontSize:11.5,color:'var(--tx3)',marginTop:6}}>{depthMap[depth].desc}</div>
+        </div>
+        <div style={{display:'flex',gap:9,alignItems:'center'}}>
+          <button className="btn btn-p" onClick={run} disabled={loading||!query.trim()}>
+            {loading?<><span className="spin-el"/>Researching...</>:'🔍 Research & Explain'}
+          </button>
+          <button className="btn btn-g btn-sm" onClick={()=>setHistOpen(h=>!h)}>
+            {histOpen?'Hide':'📋'} History ({history.length})
+          </button>
+          {result&&<button className="btn btn-g btn-sm" onClick={()=>{setQuery('');setResult('');}}>Clear</button>}
+        </div>
+      </div>
+
+      {status&&<SBar text={status}/>}
+
+      {result&&(
+        <div style={{marginBottom:16}}>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10}}>
+            <div className="pm" style={{margin:0}}>Answer</div>
+            <div style={{display:'flex',gap:7}}>
+              <button className="btn btn-g btn-sm" onClick={()=>navigator.clipboard.writeText(result).then(()=>showToast('Copied!','success'))}>📋 Copy</button>
+              <button className="btn btn-i btn-sm" onClick={()=>{setQuery(`Go deeper on: ${query}`);run();}}>🔬 Go Deeper</button>
+            </div>
+          </div>
+          <MDBox text={result}/>
+        </div>
+      )}
+
+      {histOpen&&history.length>0&&(
+        <div>
+          <div className="pm">Research History</div>
+          <div style={{display:'flex',flexDirection:'column',gap:8}}>
+            {history.map(h=>(
+              <div key={h.id} className="card card-sm card-lift" onClick={()=>{setQuery(h.q);setResult(h.result);setHistOpen(false);}}>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:10}}>
+                  <div style={{fontWeight:600,fontSize:13,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',flex:1}}>{h.q}</div>
+                  <div style={{display:'flex',gap:6,flexShrink:0}}>
+                    <span className="badge bg">{depthMap[h.depth]?.icon} {h.depth}</span>
+                    <span style={{fontSize:10.5,color:'var(--tx3)'}}>{h.date}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   UPLOAD
+═══════════════════════════════════════ */
+function Upload({notes,setNotes,apiKey,provider,showToast}){
+  const[tab,setTab]=useState('file');
+  const[drag,setDrag]=useState(false);
+  const[loading,setLoading]=useState(false);
+  const[status,setStatus]=useState('');
+  const[summary,setSummary]=useState('');
+  const[ytUrl,setYtUrl]=useState('');
+  const[textIn,setTextIn]=useState('');
+  const[textTitle,setTextTitle]=useState('');
+  const ref=useRef();
+  const ytId=url=>{const m=url.match(/(?:youtu\.be\/|v=)([^&?\s]{11})/);return m?m[1]:null;};
+  const addNote=(type,title,content)=>{const n={id:Date.now(),type,title:title||'Untitled',content,date:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})};setNotes(p=>[...p,n]);return n;};
+
+  const doSummary=async(text)=>{
+    setSummary('');setStatus('AI is reading your material...');
+    try{
+      await AI.stream(apiKey,provider,
+        `You are a precise academic summarizer. Create a well-structured summary using markdown formatting.`,
+        `Summarize this study material clearly:\n\n## Main Topic\nOne sentence overview.\n\n## Key Concepts\nBullet points of the 6-8 most important concepts.\n\n## Important Terms & Definitions\nAny key vocabulary, formulas, or definitions.\n\n## What to Focus On\nTop 3 things the student should master.\n\nMaterial:\n${text.slice(0,5500)}`,
+        t=>{setSummary(t);setStatus('');}
+      );
+    }catch(e){setStatus('');throw e;}
+  };
+
+  const handleFile=async(file)=>{
+    if(!file||loading)return;
+    setLoading(true);setSummary('');setStatus('');
+    try{
+      let text='';
+      if(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')){
+        setStatus('Extracting text from PDF pages...');
+        text=await readPDF(file);
+        setStatus(`Extracted ${text.length.toLocaleString()} characters`);
+        await new Promise(r=>setTimeout(r,500));
+      }else{
+        setStatus('Reading file...');
+        text=await new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=rej;r.readAsText(file);});
+      }
+      addNote('pdf',file.name,text);
+      await doSummary(text);
+      showToast('File uploaded and summarised!','success');
+    }catch(e){setStatus('');showToast(e.message,'error');}
+    setLoading(false);
+  };
+
+  const handleYT=async()=>{
+    if(!ytUrl.trim()||loading)return;
+    const id=ytId(ytUrl);
+    if(!id){showToast('Could not find a YouTube video ID in that URL','error');return;}
+    setLoading(true);setSummary('');
+    try{
+      addNote('youtube',`YouTube: ${ytUrl.slice(0,55)}`,ytUrl);
+      setStatus('Preparing study guide for this video...');
+      await AI.stream(apiKey,provider,
+        'You are an expert educational content analyzer. Use markdown formatting.',
+        `A student wants to study this YouTube video: ${ytUrl}\n\n## Likely Topics Covered\nWhat this video probably covers based on URL.\n\n## Key Points to Listen For\n5-7 specific things to pay attention to.\n\n## Study Questions\n4 questions to answer while watching.\n\n## Background Knowledge Needed\nConcepts to know before watching.\n\n## After Watching\nWhat to review or practice.`,
+        t=>{setSummary(t);setStatus('');}
+      );
+      showToast('YouTube video added!','success');
+    }catch(e){setStatus('');showToast(e.message,'error');}
+    setLoading(false);
+  };
+
+  const handleText=async()=>{
+    if(!textIn.trim()||loading)return;
+    setLoading(true);setSummary('');
+    try{
+      addNote('text',textTitle||'Text Note',textIn);
+      await doSummary(textIn);
+      showToast('Notes added and summarised!','success');
+    }catch(e){setStatus('');showToast(e.message,'error');}
+    setLoading(false);
+  };
+
+  return(
+    <div className="fade-up">
+      <div style={{marginBottom:18}}><div className="ph">Upload & Summarise</div><div className="ps">Unlimited uploads — PDFs extracted automatically</div></div>
+      <div className="tabs">
+        {[['file','📄 File'],['youtube','▶️ YouTube'],['text','✍️ Text']].map(([t,l])=>(
+          <div key={t} className={`tab ${tab===t?'on':''}`} onClick={()=>setTab(t)}>{l}</div>
+        ))}
+      </div>
+      {tab==='file'&&(
+        <div className={`wp-drop ${drag?'active':''}`} style={{marginBottom:17,padding:'26px 18px',borderRadius:'var(--R)'}} onClick={()=>ref.current.click()}
+          onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)}
+          onDrop={e=>{e.preventDefault();setDrag(false);handleFile(e.dataTransfer.files[0]);}}>
+          <div style={{fontSize:26,marginBottom:7}}>📂</div>
+          <div style={{fontWeight:600,marginBottom:4}}>Drop file here or click to browse</div>
+          <div style={{fontSize:12,color:'var(--tx3)',marginBottom:11}}>PDF text extracted page-by-page automatically (up to 60 pages)</div>
+          <div style={{display:'flex',gap:5,justifyContent:'center',flexWrap:'wrap'}}>
+            {['PDF','TXT','MD','DOCX'].map(f=><span key={f} className="badge bg">{f}</span>)}
+          </div>
+          <input ref={ref} type="file" accept=".pdf,.txt,.md,.docx,.doc" style={{display:'none'}} onChange={e=>handleFile(e.target.files[0])}/>
+        </div>
+      )}
+      {tab==='youtube'&&(
+        <div className="card" style={{marginBottom:17}}>
+          <div style={{fontSize:13,color:'var(--tx2)',marginBottom:10}}>Add a YouTube video — AI prepares a full study guide</div>
+          <div style={{display:'flex',gap:7}}>
+            <input className="inp" placeholder="https://youtube.com/watch?v=..." value={ytUrl} onChange={e=>setYtUrl(e.target.value)} style={{flex:1}} onKeyDown={e=>{if(e.key==='Enter')handleYT();}}/>
+            <button className="btn btn-p" onClick={handleYT} disabled={loading||!ytUrl.trim()}>{loading?<span className="spin-el"/>:'Add'}</button>
+          </div>
+          {ytId(ytUrl)&&<iframe style={{width:'100%',aspectRatio:'16/9',borderRadius:'var(--R)',border:'none',background:'var(--s4)',marginTop:13}} src={`https://www.youtube.com/embed/${ytId(ytUrl)}`} allowFullScreen/>}
+        </div>
+      )}
+      {tab==='text'&&(
+        <div className="card" style={{marginBottom:17}}>
+          <input className="inp" placeholder="Note title (optional)" value={textTitle} onChange={e=>setTextTitle(e.target.value)} style={{marginBottom:9}}/>
+          <textarea className="ta" placeholder="Paste notes, textbook content, lecture notes..." value={textIn} onChange={e=>setTextIn(e.target.value)} style={{minHeight:155}}/>
+          <div style={{display:'flex',justifyContent:'flex-end',marginTop:9}}>
+            <button className="btn btn-p" onClick={handleText} disabled={loading||!textIn.trim()}>{loading?<><span className="spin-el"/>Summarising...</>:'✨ Summarise'}</button>
+          </div>
+        </div>
+      )}
+      {status&&<SBar text={status}/>}
+      {summary&&<div style={{marginBottom:18}}><div className="pm">AI Summary</div><MDBox text={summary}/></div>}
+      {notes.length>0&&(
+        <div>
+          <div className="pm">All Materials ({notes.length})</div>
+          <div style={{display:'flex',flexDirection:'column',gap:6}}>
+            {[...notes].reverse().map(n=>(
+              <div key={n.id} className="card card-sm" style={{display:'flex',alignItems:'center',gap:10}}>
+                <span style={{fontSize:16}}>{n.type==='pdf'?'📄':n.type==='youtube'?'▶️':'📝'}</span>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontWeight:600,fontSize:13,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{n.title}</div>
+                  <div style={{fontSize:11,color:'var(--tx3)'}}>{n.date}{n.content?.length>50?` · ${n.content.length.toLocaleString()} chars`:''}</div>
+                </div>
+                <span className={`badge ${n.type==='pdf'?'bo':n.type==='youtube'?'br':'bb'}`}>{n.type}</span>
+                <button className="btn btn-g btn-sm" onClick={()=>setNotes(p=>p.filter(x=>x.id!==n.id))}>✕</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   FLASHCARDS
+═══════════════════════════════════════ */
+function Flashcards({notes,flashcards,setFlashcards,apiKey,provider,showToast}){
+  const[tab,setTab]=useState('gen');
+  const[deck,setDeck]=useState(null);
+  const[idx,setIdx]=useState(0);
+  const[flipped,setFlipped]=useState(false);
+  const[loading,setLoading]=useState(false);
+  const[topic,setTopic]=useState('');
+  const[count,setCount]=useState('10');
+  const[status,setStatus]=useState('');
+
+  const gen=async()=>{
+    if(loading)return;
+    setLoading(true);setStatus('Generating flashcards...');
+    const ctx=notes.slice(-5).map(n=>n.content?.slice(0,700)||'').join('\n---\n');
+    const prompt=topic
+      ?`Generate exactly ${count} high-quality flashcard question-answer pairs for studying: "${topic}".${ctx?` Additional context:\n${ctx.slice(0,2000)}`:''}`
+      :`Generate exactly ${count} high-quality flashcard question-answer pairs from this study material:\n${ctx.slice(0,3500)}`;
+    try{
+      const cards=await AI.json(apiKey,provider,
+        'You are an expert flashcard creator. Create clear, precise, educationally valuable question-answer pairs.',
+        `${prompt}\n\nReturn a JSON array:\n[{"front":"clear question here?","back":"precise complete answer here"},...]`
+      );
+      if(!Array.isArray(cards)||cards.length===0)throw new Error('No cards returned');
+      const valid=cards.filter(c=>c?.front?.trim()&&c?.back?.trim());
+      if(valid.length===0)throw new Error('No valid flashcards in response');
+      const d={id:Date.now(),title:topic||`Study Deck ${flashcards.length+1}`,cards:valid,date:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+      setFlashcards(p=>[...p,d]);setDeck(d);setIdx(0);setFlipped(false);setTab('study');
+      showToast(`${valid.length} flashcards created!`,'success');
+    }catch(e){showToast(e.message,'error');}
+    setLoading(false);setStatus('');
+  };
+
+  const ad=deck||(flashcards.length>0?flashcards[flashcards.length-1]:null);
+  const card=ad?.cards[idx];
+
+  return(
+    <div className="fade-up">
+      <div style={{marginBottom:18}}><div className="ph">Flashcards</div><div className="ps">AI-generated study cards — unlimited decks</div></div>
+      <div className="tabs">
+        {[['gen','✨ Generate'],['study','📖 Study'],['decks',`🗂 Decks (${flashcards.length})`]].map(([t,l])=>(
+          <div key={t} className={`tab ${tab===t?'on':''}`} onClick={()=>setTab(t)}>{l}</div>
+        ))}
+      </div>
+      {tab==='gen'&&(
+        <div className="card" style={{maxWidth:500}}>
+          <div style={{marginBottom:11}}><label className="lbl">Topic (or leave blank to use your notes)</label><input className="inp" placeholder="e.g. Photosynthesis, French Revolution, Newton's Laws..." value={topic} onChange={e=>setTopic(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')gen();}}/></div>
+          <div style={{marginBottom:15}}><label className="lbl">Number of Cards</label><select className="sel" value={count} onChange={e=>setCount(e.target.value)}>{['5','8','10','15','20','30'].map(n=><option key={n} value={n}>{n} cards</option>)}</select></div>
+          {status&&<SBar text={status}/>}
+          <button className="btn btn-p" onClick={gen} disabled={loading||(!topic&&notes.length===0)}>{loading?<><span className="spin-el"/>Generating...</>:'🎴 Generate Flashcards'}</button>
+          {!topic&&notes.length===0&&<div style={{fontSize:12,color:'var(--tx3)',marginTop:8}}>Enter a topic or upload notes first</div>}
+        </div>
+      )}
+      {tab==='study'&&(ad&&card?(
+        <div>
+          <div style={{display:'flex',alignItems:'center',gap:9,marginBottom:13}}>
+            <select className="sel" style={{flex:1,maxWidth:280}} value={ad.id} onChange={e=>{const d=flashcards.find(x=>x.id===parseInt(e.target.value));if(d){setDeck(d);setIdx(0);setFlipped(false);}}}>
+              {flashcards.map(d=><option key={d.id} value={d.id}>{d.title} ({d.cards.length})</option>)}
+            </select>
+          </div>
+          <div className="prog" style={{marginBottom:15}}><div className="prog-fill" style={{width:`${((idx+1)/ad.cards.length)*100}%`}}/></div>
+          <div className="fc-wrap" onClick={()=>setFlipped(f=>!f)}>
+            <div className={`fc-inner ${flipped?'flipped':''}`}>
+              <div className="fc-side"><div className="fc-tag">Question {idx+1} of {ad.cards.length}</div><div className="fc-txt">{card.front}</div><div className="fc-hint">Tap to reveal answer</div></div>
+              <div className="fc-side back"><div className="fc-tag">Answer</div><div className="fc-txt">{card.back}</div></div>
+            </div>
+          </div>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:13,marginTop:15}}>
+            <button className="btn btn-g btn-sm" onClick={()=>{setIdx(i=>Math.max(0,i-1));setFlipped(false);}}>← Prev</button>
+            <span style={{fontFamily:'var(--fm)',fontSize:12,color:'var(--tx2)'}}>{idx+1} / {ad.cards.length}</span>
+            <button className="btn btn-g btn-sm" onClick={()=>{setIdx(i=>Math.min(ad.cards.length-1,i+1));setFlipped(false);}}>Next →</button>
+          </div>
+          <div style={{display:'flex',justifyContent:'center',gap:8,marginTop:10}}>
+            <button className="btn btn-g btn-sm" onClick={()=>{setIdx(0);setFlipped(false);}}>↺ Restart</button>
+            <button className="btn btn-g btn-sm" onClick={()=>{setDeck({...ad,cards:[...ad.cards].sort(()=>Math.random()-.5)});setIdx(0);setFlipped(false);}}>🔀 Shuffle</button>
+          </div>
+        </div>
+      ):<div className="empty"><div className="empty-ic">🎴</div><h3>No decks yet</h3><p>Generate your first deck above</p></div>)}
+      {tab==='decks'&&(flashcards.length===0?<div className="empty"><div className="empty-ic">🗂</div><h3>No decks</h3></div>:
+        <div className="g2">{flashcards.map(d=>(
+          <div key={d.id} className="card card-lift" onClick={()=>{setDeck(d);setIdx(0);setFlipped(false);setTab('study');}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:8}}>
+              <div><div style={{fontWeight:700,fontSize:13.5,marginBottom:2}}>{d.title}</div><div style={{fontSize:11,color:'var(--tx3)'}}>{d.date}</div></div>
+              <span className="badge bg">{d.cards.length}</span>
+            </div>
+            <div style={{display:'flex',gap:7,marginTop:3}}>
+              <button className="btn btn-g btn-sm" onClick={e=>{e.stopPropagation();setDeck(d);setIdx(0);setFlipped(false);setTab('study');}}>Study</button>
+              <button className="btn btn-r btn-sm" onClick={e=>{e.stopPropagation();setFlashcards(p=>p.filter(x=>x.id!==d.id));if(deck?.id===d.id)setDeck(null);}}>Delete</button>
+            </div>
+          </div>
+        ))}</div>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   QUIZ
+═══════════════════════════════════════ */
+function Quiz({notes,quizScores,setQuizScores,apiKey,provider,showToast}){
+  const[qs,setQs]=useState([]);const[idx,setIdx]=useState(0);const[sel,setSel]=useState(null);const[answered,setAnswered]=useState(false);
+  const[score,setScore]=useState(0);const[done,setDone]=useState(false);const[loading,setLoading]=useState(false);
+  const[topic,setTopic]=useState('');const[mode,setMode]=useState('mcq');const[qcount,setQcount]=useState('5');
+  const[openAns,setOpenAns]=useState('');const[feedback,setFeedback]=useState('');const[fbL,setFbL]=useState(false);const[status,setStatus]=useState('');
+
+  const generate=async()=>{
+    if(loading)return;
+    setLoading(true);setStatus('Generating questions...');setQs([]);setDone(false);setIdx(0);setScore(0);setSel(null);setAnswered(false);
+    const ctx=notes.slice(-4).map(n=>n.content?.slice(0,500)||'').join('\n---\n');
+    const isMCQ=mode==='mcq';
+    try{
+      const prompt=isMCQ
+        ?`Generate exactly ${qcount} multiple choice questions about: "${topic||'the provided study notes'}"\n${ctx?`Context:\n${ctx.slice(0,2500)}`:''}
+
+CRITICAL: Return a JSON array. Each item MUST have:
+- "question": the question text (string)
+- "options": array of exactly 4 objects, each with "text" (string) and "correct" (boolean)
+- Exactly ONE option must have "correct": true
+- Make wrong options plausible but clearly incorrect
+
+Example format:
+[{"question":"What is mitosis?","options":[{"text":"Cell division producing 2 identical daughter cells","correct":true},{"text":"Cell division producing 4 sex cells","correct":false},{"text":"The process of protein synthesis","correct":false},{"text":"DNA replication without cell division","correct":false}]}]`
+
+        :`Generate exactly ${qcount} open-ended study questions about: "${topic||'the provided study notes'}"\n${ctx?`Context:\n${ctx.slice(0,2500)}`:''}
+
+Return a JSON array. Each item must have "question" (string) and "answer" (detailed model answer string).
+Example: [{"question":"Explain the water cycle and its stages","answer":"The water cycle involves evaporation (water turns to vapor from heat), condensation (vapor forms clouds), precipitation (rain/snow falls), and collection (water gathers in oceans/rivers). Solar energy drives the cycle."}]`;
+
+      const result=await AI.json(apiKey,provider,
+        'You are an expert quiz generator. Generate educationally valuable questions.',
+        prompt
+      );
+
+      if(!Array.isArray(result)||result.length===0)throw new Error('No questions generated. Try again.');
+      const valid=isMCQ
+        ?result.filter(q=>q?.question&&Array.isArray(q.options)&&q.options.length>=2&&q.options.some(o=>o.correct===true))
+        :result.filter(q=>q?.question&&q?.answer);
+
+      if(valid.length===0)throw new Error('Questions generated but in wrong format. Try again.');
+      setQs(valid);showToast(`${valid.length} questions ready!`,'success');
+    }catch(e){showToast(e.message,'error');}
+    setLoading(false);setStatus('');
+  };
+
+  const q=qs[idx];
+  const pick=opt=>{if(answered)return;setSel(opt);setAnswered(true);if(opt.correct===true)setScore(s=>s+1);};
+
+  const submitOpen=async()=>{
+    if(!openAns.trim()||fbL)return;
+    setFbL(true);setFeedback('');
+    try{
+      const fb=await AI.call(apiKey,provider,
+        'You are an encouraging, precise academic tutor evaluating a student answer.',
+        `Question: ${q.question}\n\nModel Answer: ${q.answer}\n\nStudent's Answer: ${openAns}\n\nEvaluate the student's answer:\n1. **Correctness**: Is it right, partially right, or wrong?\n2. **What Was Good**: Acknowledge what they got right\n3. **What's Missing**: Key points not mentioned\n4. **Score**: X/10 with brief justification\n\nBe encouraging and constructive. Keep under 120 words.`
+      );
+      setFeedback(fb);if(openAns.trim().split(' ').length>=5)setScore(s=>s+1);
+    }catch(e){setFeedback(`Evaluation error: ${e.message}`);}
+    setAnswered(true);setFbL(false);
+  };
+
+  const next=()=>{
+    if(idx>=qs.length-1){setDone(true);setQuizScores(p=>[...p.slice(-9),Math.round((score/qs.length)*100)]);}
+    else{setIdx(i=>i+1);setSel(null);setAnswered(false);setOpenAns('');setFeedback('');}
+  };
+
+  return(
+    <div className="fade-up">
+      <div style={{marginBottom:18}}><div className="ph">Quiz</div><div className="ps">Unlimited sessions — multiple choice or open-ended with AI grading</div></div>
+      {qs.length===0&&!loading&&!done&&(
+        <div className="card" style={{maxWidth:500}}>
+          <div style={{marginBottom:11}}><label className="lbl">Topic</label><input className="inp" placeholder="e.g. World War II, Cell Biology, Calculus..." value={topic} onChange={e=>setTopic(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')generate();}}/></div>
+          <div className="g2" style={{marginBottom:13}}>
+            <div><label className="lbl">Style</label><select className="sel" value={mode} onChange={e=>setMode(e.target.value)}><option value="mcq">Multiple Choice</option><option value="open">Open Ended</option></select></div>
+            <div><label className="lbl">Questions</label><select className="sel" value={qcount} onChange={e=>setQcount(e.target.value)}>{['3','5','8','10','15'].map(n=><option key={n} value={n}>{n} questions</option>)}</select></div>
+          </div>
+          {status&&<SBar text={status}/>}
+          <button className="btn btn-p" onClick={generate} disabled={!topic&&notes.length===0}>🎯 Start Quiz</button>
+          {!topic&&notes.length===0&&<div style={{fontSize:12,color:'var(--tx3)',marginTop:8}}>Enter a topic or upload notes first</div>}
+        </div>
+      )}
+      {loading&&<SBar text="Generating quiz questions..."/>}
+      {!loading&&done&&(
+        <div className="card" style={{maxWidth:410,textAlign:'center',padding:26}}>
+          <div style={{fontSize:40,marginBottom:9}}>{score/qs.length>=.8?'🏆':score/qs.length>=.6?'🌟':score/qs.length>=.4?'👍':'📚'}</div>
+          <div style={{fontFamily:'var(--fh)',fontSize:34,color:'var(--ac)',lineHeight:1,marginBottom:5}}>{Math.round((score/qs.length)*100)}%</div>
+          <div style={{color:'var(--tx2)',marginBottom:6}}>{score} of {qs.length} correct</div>
+          <div style={{fontSize:12.5,color:'var(--tx3)',marginBottom:17,lineHeight:1.6}}>{score/qs.length>=.8?'Excellent! Strong mastery of this topic.':score/qs.length>=.6?'Good work! A few more reviews will perfect it.':'Keep going — review your notes and try again!'}</div>
+          <div style={{display:'flex',gap:8,justifyContent:'center'}}>
+            <button className="btn btn-p" onClick={()=>{setIdx(0);setScore(0);setSel(null);setAnswered(false);setDone(false);setOpenAns('');setFeedback('');}}>↺ Retry</button>
+            <button className="btn btn-g" onClick={()=>{setQs([]);setDone(false);}}>New Quiz</button>
+          </div>
+        </div>
+      )}
+      {!loading&&!done&&q&&(
+        <div style={{maxWidth:520}}>
+          <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:13}}>
+            <span className="badge bb">Q {idx+1}/{qs.length}</span>
+            <div className="prog" style={{flex:1}}><div className="prog-fill" style={{width:`${((idx+1)/qs.length)*100}%`}}/></div>
+            <span style={{fontSize:12,color:'var(--tx3)',fontFamily:'var(--fm)'}}>{score} pts</span>
+          </div>
+          <div style={{fontSize:16.5,fontWeight:600,lineHeight:1.55,marginBottom:17}}>{q.question}</div>
+          {mode==='mcq'&&q.options&&(
+            <div>
+              {q.options.map((opt,i)=>(
+                <button key={i} disabled={answered} className={`qopt ${answered&&opt.correct===true?'ok':''} ${answered&&sel===opt&&opt.correct!==true?'no':''}`} onClick={()=>pick(opt)}>
+                  <span style={{marginRight:9,opacity:.4,fontFamily:'var(--fm)'}}>{String.fromCharCode(65+i)}.</span>{opt.text}
+                </button>
+              ))}
+              {answered&&(
+                <div style={{marginTop:10}}>
+                  <div style={{fontSize:13.5,fontWeight:700,color:sel?.correct===true?'var(--ac)':'var(--err)',marginBottom:10}}>{sel?.correct===true?'✓ Correct!':`✗ Incorrect. Answer: ${q.options.find(o=>o.correct===true)?.text||'—'}`}</div>
+                  <button className="btn btn-p" onClick={next}>{idx<qs.length-1?'Next →':'See Results'}</button>
+                </div>
+              )}
+            </div>
+          )}
+          {mode==='open'&&(
+            <div>
+              <textarea className="ta" placeholder="Type your answer here..." value={openAns} onChange={e=>setOpenAns(e.target.value)} disabled={answered} style={{minHeight:95,marginBottom:9}}/>
+              {!answered?<button className="btn btn-p" onClick={submitOpen} disabled={fbL||!openAns.trim()}>{fbL?<><span className="spin-el"/>Evaluating...</>:'Submit Answer'}</button>:
+              <div>
+                <div style={{fontSize:12,color:'var(--tx3)',marginBottom:5,fontWeight:600}}>Model Answer:</div>
+                <div style={{fontSize:13,color:'var(--tx2)',background:'var(--s2)',border:'1px solid var(--bd)',borderRadius:'var(--Rs)',padding:'9px 12px',marginBottom:11,lineHeight:1.7}}>{q.answer}</div>
+                {feedback&&<MDBox text={feedback} className="ai-box" style={{marginBottom:11,fontSize:13}}/>}
+                <button className="btn btn-p" onClick={next}>{idx<qs.length-1?'Next →':'Results'}</button>
+              </div>}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   AI CHAT TUTOR
+═══════════════════════════════════════ */
+function Chat({notes,apiKey,provider,showToast}){
+  const[msgs,setMsgs]=useState([{role:'ai',text:"Hi! I'm your AI tutor. I know your uploaded notes and can explain any topic thoroughly. Ask me anything — I'll give you deep, accurate answers.\n\nTry asking:\n- **Explain [concept] in detail**\n- **How does [X] work?**\n- **What's the difference between [A] and [B]?**\n- **Quiz me on [topic]**\n- **Summarize [topic] for me**"}]);
+  const[input,setInput]=useState('');const[loading,setLoading]=useState(false);
+  const bottomRef=useRef();
+  useEffect(()=>{bottomRef.current?.scrollIntoView({behavior:'smooth'});},[msgs]);
+
+  const send=async()=>{
+    if(!input.trim()||loading)return;
+    const ut=input.trim();setInput('');
+    setMsgs(m=>[...m,{role:'user',text:ut}]);setLoading(true);
+    const ctx=notes.slice(-6).map(n=>`[Note: ${n.title}]\n${(n.content||'').slice(0,400)}`).join('\n\n');
+    try{
+      setMsgs(m=>[...m,{role:'ai',text:''}]);
+      await AI.stream(apiKey,provider,
+        `You are Learna, a brilliant and thorough AI study tutor. Your standards:
+
+1. ACCURACY: Always be factually correct. Never guess — if uncertain, say so.
+2. DEPTH: Give comprehensive explanations, not surface-level answers.
+3. CLARITY: Use clear structure with markdown headings, bullet points, and **bold** for key terms.
+4. EXAMPLES: Always include concrete examples and real-world applications.
+5. TEACHING: Connect concepts to things the student already knows.
+6. MARKDOWN: Format your response beautifully with ## headings, bullet points, **bold**, and code blocks where relevant.
+
+Student's uploaded notes for context:
+${ctx||'(No notes uploaded yet)'}
+
+Be the best tutor possible. If asked to explain something, give a truly excellent explanation.`,
+        ut,
+        chunk=>setMsgs(m=>[...m.slice(0,-1),{role:'ai',text:chunk}])
+      );
+    }catch(e){setMsgs(m=>[...m.slice(0,-1),{role:'ai',text:`Error: ${e.message}`}]);}
+    setLoading(false);
+  };
+
+  return(
+    <div className="fade-up" style={{display:'flex',flexDirection:'column',height:'calc(100vh - 100px)'}}>
+      <div style={{marginBottom:14}}><div className="ph">AI Tutor</div><div className="ps">Ask anything — deep, thorough, markdown-formatted answers</div></div>
+      <div style={{flex:1,overflowY:'auto',display:'flex',flexDirection:'column',gap:11,paddingBottom:11}}>
+        {msgs.map((m,i)=>(
+          <div key={i} style={{display:'flex',gap:8,justifyContent:m.role==='user'?'flex-end':'flex-start',alignItems:'flex-start'}}>
+            {m.role==='ai'&&<div style={{width:27,height:27,borderRadius:'50%',background:'linear-gradient(135deg,var(--ac),var(--info))',display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:700,color:'#07070a',flexShrink:0,marginTop:2}}>L</div>}
+            <div style={{background:m.role==='user'?'var(--s3)':'var(--s1)',border:`1px solid ${m.role==='user'?'var(--bd2)':'var(--bd)'}`,borderRadius:m.role==='user'?'11px 11px 4px 11px':'11px 11px 11px 4px',padding:'10px 13px',maxWidth:'80%',minWidth:0}}>
+              {m.role==='ai'&&m.text?<MDBox text={m.text} className=""/>:<span style={{fontSize:13.5,lineHeight:1.75,color:'var(--tx)',whiteSpace:'pre-wrap',wordBreak:'break-word'}}>{m.text||<span style={{opacity:.4}}>▋</span>}</span>}
+            </div>
+          </div>
+        ))}
+        <div ref={bottomRef}/>
+      </div>
+      <div style={{borderTop:'1px solid var(--bd)',paddingTop:11,display:'flex',gap:8}}>
+        <textarea className="ta" style={{flex:1,minHeight:44,maxHeight:120,resize:'none'}} placeholder="Ask anything — Shift+Enter for new line, Enter to send" value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}}/>
+        <button className="btn btn-p" onClick={send} disabled={loading||!input.trim()} style={{alignSelf:'flex-end',height:44}}>{loading?<span className="spin-el"/>:'↑ Send'}</button>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   VOICE TUTOR
+═══════════════════════════════════════ */
+function Voice({notes,apiKey,provider,showToast}){
+  const[msgs,setMsgs]=useState([{role:'ai',text:'Hi! Press the microphone and ask your question out loud. I\'ll answer and read it back to you. Perfect for studying hands-free!'}]);
+  const[input,setInput]=useState('');const[loading,setLoading]=useState(false);
+  const[listening,setListening]=useState(false);const[speaking,setSpeaking]=useState(false);
+  const[autoSpeak,setAutoSpeak]=useState(true);const[voices,setVoices]=useState([]);
+  const[selVoice,setSelVoice]=useState('');const[rate,setRate]=useState(1);
+  const[interim,setInterim]=useState('');
+  const bottomRef=useRef();const recRef=useRef(null);const synth=useRef(window.speechSynthesis);
+
+  const hasSTT=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+  const hasTTS=!!window.speechSynthesis;
+
+  useEffect(()=>{bottomRef.current?.scrollIntoView({behavior:'smooth'});},[msgs,interim]);
+  useEffect(()=>{
+    const load=()=>{const v=synth.current.getVoices();if(v.length){setVoices(v);const eng=v.find(x=>x.lang.startsWith('en')&&x.name.toLowerCase().includes('google'))||v.find(x=>x.lang.startsWith('en'))||v[0];if(eng&&!selVoice)setSelVoice(eng.name);}};
+    load();synth.current.addEventListener('voiceschanged',load);return()=>synth.current.removeEventListener('voiceschanged',load);
+  },[]);
+
+  const speak=useCallback((text)=>{
+    if(!hasTTS||!autoSpeak||!text)return;
+    synth.current.cancel();
+    // strip markdown for speech
+    const clean=text.replace(/#{1,3}\s/g,'').replace(/\*{1,2}(.+?)\*{1,2}/g,'$1').replace(/`(.+?)`/g,'$1').replace(/\n+/g,' ');
+    const utt=new SpeechSynthesisUtterance(clean);
+    const v=voices.find(x=>x.name===selVoice);if(v)utt.voice=v;
+    utt.rate=rate;utt.pitch=1;utt.volume=1;
+    utt.onstart=()=>setSpeaking(true);utt.onend=()=>setSpeaking(false);utt.onerror=()=>setSpeaking(false);
+    synth.current.speak(utt);
+  },[hasTTS,autoSpeak,voices,selVoice,rate]);
+
+  const stopSpeak=()=>{synth.current.cancel();setSpeaking(false);};
+
+  const sendMsg=async(text)=>{
+    if(!text.trim()||loading)return;
+    const ut=text.trim();setMsgs(m=>[...m,{role:'user',text:ut}]);setInput('');setLoading(true);
+    const ctx=notes.slice(-4).map(n=>`[${n.title}]: ${(n.content||'').slice(0,300)}`).join('\n');
+    try{
+      let full='';setMsgs(m=>[...m,{role:'ai',text:''}]);
+      await AI.stream(apiKey,provider,
+        `You are Learna's voice tutor. Answer clearly and conversationally — no markdown, no special symbols, no bullet dashes. Write in natural spoken sentences. Be accurate, helpful, and concise (under 80 words unless asked for detail). Student notes:\n${ctx||'(none)'}`,
+        ut,chunk=>{full=chunk;setMsgs(m=>[...m.slice(0,-1),{role:'ai',text:chunk}]);}
+      );
+      if(autoSpeak)speak(full);
+    }catch(e){setMsgs(m=>[...m.slice(0,-1),{role:'ai',text:`Error: ${e.message}`}]);}
+    setLoading(false);
+  };
+
+  const startListen=()=>{
+    if(!hasSTT){showToast('Speech recognition needs Chrome or Edge browser','error');return;}
+    if(listening){recRef.current?.stop();return;}
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const rec=new SR();rec.continuous=false;rec.interimResults=true;rec.lang='en-US';
+    rec.onstart=()=>setListening(true);
+    rec.onend=()=>{setListening(false);setInterim('');};
+    rec.onerror=e=>{setListening(false);setInterim('');if(e.error!=='aborted')showToast('Mic error: '+e.error,'error');};
+    rec.onresult=e=>{
+      let int='',fin='';
+      for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)fin+=e.results[i][0].transcript;else int+=e.results[i][0].transcript;}
+      setInterim(int);if(fin.trim()){setInterim('');sendMsg(fin.trim());}
+    };
+    recRef.current=rec;rec.start();
+  };
+
+  return(
+    <div className="fade-up" style={{display:'flex',flexDirection:'column',height:'calc(100vh - 100px)'}}>
+      <div style={{marginBottom:13}}><div className="ph">Voice Tutor</div><div className="ps">Speak your questions — hear the AI answer out loud</div></div>
+      <div className="card card-sm" style={{marginBottom:11,display:'flex',alignItems:'center',gap:11,flexWrap:'wrap'}}>
+        <div style={{display:'flex',alignItems:'center',gap:7}}>
+          <span style={{fontSize:12,color:'var(--tx2)'}}>🔊</span>
+          <select className="sel" style={{width:'auto',fontSize:12,padding:'4px 8px'}} value={selVoice} onChange={e=>setSelVoice(e.target.value)}>
+            {voices.filter(v=>v.lang.startsWith('en')).slice(0,12).map(v=><option key={v.name} value={v.name}>{v.name.replace(/Google|Microsoft|Apple/gi,'').trim()||v.name}</option>)}
+          </select>
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:5}}>
+          {[0.75,1,1.25,1.5].map(r=><button key={r} className={`spd-btn ${rate===r?'on':''}`} onClick={()=>setRate(r)}>{r}x</button>)}
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:7,marginLeft:'auto'}}>
+          <span style={{fontSize:12,color:'var(--tx2)'}}>Auto-speak</span>
+          <div className={`tog ${autoSpeak?'on':''}`} onClick={()=>setAutoSpeak(s=>!s)}/>
+        </div>
+      </div>
+      <div style={{flex:1,overflowY:'auto',display:'flex',flexDirection:'column',gap:10,paddingBottom:10}}>
+        {msgs.map((m,i)=>(
+          <div key={i} style={{display:'flex',gap:8,justifyContent:m.role==='user'?'flex-end':'flex-start',alignItems:'flex-start'}}>
+            {m.role==='ai'&&<div style={{width:26,height:26,borderRadius:'50%',background:'linear-gradient(135deg,var(--ac),var(--info))',display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:700,color:'#07070a',flexShrink:0,marginTop:2}}>L</div>}
+            <div style={{background:m.role==='user'?'var(--s3)':'var(--s1)',border:`1px solid ${m.role==='user'?'var(--bd2)':'var(--bd)'}`,borderRadius:m.role==='user'?'11px 11px 4px 11px':'11px 11px 11px 4px',padding:'9px 12px',maxWidth:'78%',fontSize:13.5,lineHeight:1.72,color:'var(--tx)',whiteSpace:'pre-wrap',wordBreak:'break-word'}}>
+              {m.text||<span style={{opacity:.4}}>▋</span>}
+            </div>
+            {m.role==='ai'&&m.text&&<button className={`spk-btn ${speaking?'active':''}`} onClick={()=>speaking?stopSpeak():speak(m.text)}>{speaking?'⏹':'🔊'}</button>}
+          </div>
+        ))}
+        {interim&&<div style={{display:'flex',gap:8,justifyContent:'flex-end'}}><div style={{background:'var(--s3)',border:'1px solid var(--bd2)',borderRadius:'11px 11px 4px 11px',padding:'9px 12px',maxWidth:'78%',fontSize:13.5,color:'var(--tx3)',fontStyle:'italic'}}>{interim}...</div></div>}
+        <div ref={bottomRef}/>
+      </div>
+      <div style={{borderTop:'1px solid var(--bd)',paddingTop:11}}>
+        {!hasSTT&&<div style={{fontSize:12,color:'var(--warn)',marginBottom:8,padding:'6px 10px',background:'rgba(255,178,64,.08)',border:'1px solid rgba(255,178,64,.2)',borderRadius:'var(--Rs)'}}>⚠ Speech input requires Chrome or Edge browser</div>}
+        <div style={{display:'flex',gap:9,alignItems:'flex-end'}}>
+          <div className={`mic-btn ${listening?'listening':''}`} onClick={startListen} title={listening?'Stop listening':'Tap to speak'}>
+            {listening?<div className="vbars">{[1,2,3,4,5].map(i=><div key={i} className="vbar"/>)}</div>:'🎤'}
+          </div>
+          <div style={{flex:1,display:'flex',flexDirection:'column',gap:6}}>
+            <textarea className="ta" style={{minHeight:42,maxHeight:100,resize:'none'}} placeholder="Or type your question here... (Enter to send)" value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg(input);}}}/>
+            <div style={{display:'flex',gap:7,justifyContent:'flex-end'}}>
+              {speaking&&<button className="btn btn-g btn-sm" onClick={stopSpeak}>⏹ Stop</button>}
+              <button className="btn btn-p btn-sm" onClick={()=>sendMsg(input)} disabled={loading||!input.trim()}>{loading?<span className="spin-el"/>:'Send'}</button>
+            </div>
+          </div>
+        </div>
+        <div style={{textAlign:'center',fontSize:11,color:'var(--tx3)',marginTop:8}}>{listening?'🔴 Listening — speak now...':hasSTT?'🎤 Tap mic to speak, or type below':'Type your question below'}</div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   AI PODCAST
+═══════════════════════════════════════ */
+function Podcast({notes,apiKey,provider,showToast}){
+  const[tab,setTab]=useState('gen');
+  const[pods,setPods]=useLS('lrn_pods',[]);
+  const[loading,setLoading]=useState(false);
+  const[status,setStatus]=useState('');
+  const[topic,setTopic]=useState('');
+  const[pStyle,setPStyle]=useState('explain');
+  const[dur,setDur]=useState('medium');
+  const[playId,setPlayId]=useState(null);
+  const[paused,setPaused]=useState(false);
+  const[progress,setProgress]=useState(0);
+  const[elapsed,setElapsed]=useState(0);
+  const[spd,setSpd]=useState(1);
+  const[waveH,setWaveH]=useState(Array(26).fill(4));
+  const synth=useRef(window.speechSynthesis);
+  const uttRef=useRef(null);const timerRef=useRef(null);const totalRef=useRef(0);const waveRef=useRef(null);
+  const hasTTS=!!window.speechSynthesis;
+
+  const STYLES={
+    explain:{label:'Deep Explanation',icon:'🎓',desc:'Expert explains the topic thoroughly'},
+    interview:{label:'Interview',icon:'🎙',desc:'Host interviews an expert — Q&A format'},
+    story:{label:'Story Mode',icon:'📖',desc:'Topic taught through a narrative story'},
+    debate:{label:'Two Perspectives',icon:'⚖',desc:'Two voices explore different angles'},
+  };
+  const DURS={short:{label:'Short ~3 min',w:420},medium:{label:'Medium ~7 min',w:900},long:{label:'Long ~12 min',w:1500}};
+
+  const generate=async()=>{
+    if(loading)return;
+    setLoading(true);setStatus('Writing your podcast script...');
+    const ctx=notes.slice(-4).map(n=>`[${n.title}]: ${(n.content||'').slice(0,450)}`).join('\n');
+    const wt=DURS[dur].w;
+    const prompts={
+      explain:`Write an engaging educational podcast monologue (about ${wt} words) that deeply explains: "${topic||'the uploaded study material'}". Use a warm, conversational radio host tone. Start with a compelling hook. Explain from basics to advanced. Use vivid analogies. End with key takeaways. NO markdown, NO bullet dashes, NO asterisks — pure spoken prose.`,
+      interview:`Write a ${wt}-word podcast interview between HOST and EXPERT about: "${topic||'the uploaded study material'}". Each line starts with "HOST:" or "EXPERT:". Make it natural, educational, engaging. The host asks great questions, the expert gives thorough answers. NO markdown.`,
+      story:`Write a ${wt}-word educational story podcast that teaches "${topic||'the uploaded study material'}" through narrative. Create characters and a storyline that makes the concepts memorable and meaningful. NO markdown — pure storytelling prose.`,
+      debate:`Write a ${wt}-word podcast with two speakers ALEX and JORDAN discussing different perspectives on "${topic||'the uploaded study material'}". Format as "ALEX:" and "JORDAN:". Both make valid educational points. Balanced, thoughtful, informative. NO markdown.`,
+    };
+    try{
+      const script=await AI.call(apiKey,provider,
+        'You are a professional educational podcast scriptwriter. Write in natural spoken language only. No markdown, no bullet points, no asterisks, no special characters.',
+        prompts[pStyle]+(ctx?`\n\nReference material:\n${ctx.slice(0,2500)}`:'')
+      );
+      if(!script||script.length<100)throw new Error('Script too short — try again');
+      const pod={id:Date.now(),title:topic||(notes[0]?.title?`${notes[0].title} Podcast`:'Study Podcast'),topic:topic||'From your notes',style:pStyle,dur,script:script.trim(),date:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'}),words:script.split(' ').length};
+      setPods(p=>[pod,...p]);setTab('library');
+      showToast('Podcast ready! Press play to listen.','success');
+    }catch(e){showToast(e.message,'error');}
+    setLoading(false);setStatus('');
+  };
+
+  const stopPlay=useCallback(()=>{
+    synth.current.cancel();clearInterval(timerRef.current);clearInterval(waveRef.current);
+    setPlayId(null);setPaused(false);setProgress(0);setElapsed(0);setWaveH(Array(26).fill(4));
+    uttRef.current=null;
+  },[]);
+
+  const play=useCallback((pod)=>{
+    if(!hasTTS){showToast('Text-to-speech not available in this browser','error');return;}
+    stopPlay();
+    const utt=new SpeechSynthesisUtterance(pod.script);
+    const vs=synth.current.getVoices();
+    const v=vs.find(x=>x.lang.startsWith('en')&&x.name.toLowerCase().includes('google'))||vs.find(x=>x.lang.startsWith('en'))||vs[0];
+    if(v)utt.voice=v;utt.rate=spd;utt.pitch=1;utt.volume=1;
+    const est=pod.words/2.5/spd;totalRef.current=est;
+    let s=0;
+    utt.onstart=()=>{
+      setPlayId(pod.id);setPaused(false);setProgress(0);setElapsed(0);
+      timerRef.current=setInterval(()=>{s++;setElapsed(s);setProgress(Math.min((s/est)*100,99));},1000);
+      waveRef.current=setInterval(()=>setWaveH(Array(26).fill(0).map(()=>Math.random()*26+4)),130);
+    };
+    utt.onend=()=>{clearInterval(timerRef.current);clearInterval(waveRef.current);setProgress(100);setPlayId(null);setPaused(false);setWaveH(Array(26).fill(4));showToast('Podcast finished!','success');};
+    utt.onerror=e=>{if(e.error!=='interrupted'){clearInterval(timerRef.current);clearInterval(waveRef.current);setPlayId(null);}};
+    uttRef.current=utt;synth.current.speak(utt);
+  },[spd,hasTTS,stopPlay]);
+
+  const togglePause=()=>{if(paused){synth.current.resume();setPaused(false);}else{synth.current.pause();setPaused(true);}};
+  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+  const curPod=pods.find(p=>p.id===playId);
+
+  return(
+    <div className="fade-up">
+      <div style={{marginBottom:17}}><div className="ph">AI Podcast</div><div className="ps">Generate and listen to personalised study podcasts from your notes</div></div>
+      <div className="tabs">
+        {[['gen','✨ Generate'],['library',`📚 Library (${pods.length})`],['player','▶ Player']].map(([t,l])=>(
+          <div key={t} className={`tab ${tab===t?'on':''}`} onClick={()=>setTab(t)}>{l}</div>
+        ))}
+      </div>
+
+      {tab==='gen'&&(
+        <div style={{maxWidth:550}}>
+          <div style={{marginBottom:13}}><label className="lbl">Topic (leave blank to use uploaded notes)</label><input className="inp" placeholder="e.g. The French Revolution, Quantum Physics, Photosynthesis..." value={topic} onChange={e=>setTopic(e.target.value)}/></div>
+          <div style={{marginBottom:13}}>
+            <label className="lbl">Podcast Style</label>
+            <div className="g2">
+              {Object.entries(STYLES).map(([k,v])=>(
+                <div key={k} className="card" style={{cursor:'pointer',border:`1px solid ${pStyle===k?'var(--ac)':'var(--bd)'}`,background:pStyle===k?'var(--adim)':'var(--s1)',transition:'all .15s'}} onClick={()=>setPStyle(k)}>
+                  <div style={{fontSize:18,marginBottom:4}}>{v.icon}</div>
+                  <div style={{fontWeight:700,fontSize:12.5,marginBottom:2}}>{v.label}</div>
+                  <div style={{fontSize:11,color:'var(--tx3)',lineHeight:1.5}}>{v.desc}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div style={{marginBottom:16}}>
+            <label className="lbl">Duration</label>
+            <div style={{display:'flex',gap:7}}>
+              {Object.entries(DURS).map(([k,v])=><button key={k} className={`spd-btn ${dur===k?'on':''}`} style={{padding:'6px 13px',fontSize:12}} onClick={()=>setDur(k)}>{v.label}</button>)}
+            </div>
+          </div>
+          {status&&<SBar text={status}/>}
+          {!hasTTS&&<div style={{fontSize:12,color:'var(--warn)',padding:'8px 11px',background:'rgba(255,178,64,.08)',border:'1px solid rgba(255,178,64,.2)',borderRadius:'var(--Rs)',marginBottom:11}}>⚠ Text-to-speech not available. Script will still be generated — you can read it.</div>}
+          <button className="btn btn-p" onClick={generate} disabled={loading||(!topic&&notes.length===0)}>{loading?<><span className="spin-el"/>Writing script...</>:'🎙 Generate Podcast'}</button>
+          {!topic&&notes.length===0&&<div style={{fontSize:12,color:'var(--tx3)',marginTop:8}}>Enter a topic or upload notes first</div>}
+        </div>
+      )}
+
+      {tab==='library'&&(
+        pods.length===0?<div className="empty"><div className="empty-ic">🎙</div><h3>No podcasts yet</h3><p>Generate your first podcast above</p></div>:
+        <div style={{display:'flex',flexDirection:'column',gap:9}}>
+          {pods.map(pod=>(
+            <div key={pod.id} className="pod-card">
+              <div style={{display:'flex',gap:13,alignItems:'flex-start'}}>
+                <div className="pod-cover">{STYLES[pod.style]?.icon||'🎙'}</div>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontWeight:700,fontSize:14,marginBottom:3,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{pod.title}</div>
+                  <div style={{fontSize:11,color:'var(--tx3)',marginBottom:9}}>{pod.date} · {STYLES[pod.style]?.label} · ~{Math.round(pod.words/2.5/60)} min</div>
+                  <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+                    <button className="btn btn-p btn-sm" onClick={()=>{play(pod);setTab('player');}}>▶ Play</button>
+                    <button className="btn btn-g btn-sm" onClick={()=>{setTab('player');}}>📻 Player</button>
+                    <button className="btn btn-r btn-sm" onClick={()=>{if(playId===pod.id)stopPlay();setPods(p=>p.filter(x=>x.id!==pod.id));}}>Delete</button>
+                  </div>
+                </div>
+              </div>
+              {/* Script preview */}
+              <details style={{marginTop:13}}>
+                <summary style={{fontSize:12,color:'var(--tx3)',cursor:'pointer',userSelect:'none'}}>📄 View script</summary>
+                <div style={{marginTop:9,padding:13,background:'var(--s2)',borderRadius:'var(--Rs)',fontSize:12.5,lineHeight:1.8,color:'var(--tx2)',maxHeight:200,overflowY:'auto',whiteSpace:'pre-wrap'}}>{pod.script}</div>
+              </details>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab==='player'&&(
+        <div style={{maxWidth:540}}>
+          {pods.length===0?<div className="empty"><div className="empty-ic">📻</div><h3>No podcasts</h3><p>Generate one first</p></div>:(
+            <div>
+              <div style={{marginBottom:15}}>
+                <label className="lbl">Select Podcast</label>
+                <select className="sel" onChange={e=>{const p=pods.find(x=>x.id===parseInt(e.target.value));if(p){stopPlay();setTimeout(()=>play(p),100);}}}>
+                  <option value="">— choose a podcast to play —</option>
+                  {pods.map(p=><option key={p.id} value={p.id}>{p.title} (~{Math.round(p.words/2.5/60)} min)</option>)}
+                </select>
+              </div>
+              {(playId||paused)&&curPod&&(
+                <div className="pod-card">
+                  <div style={{display:'flex',gap:11,alignItems:'center',marginBottom:15}}>
+                    <div className="pod-cover" style={{width:58,height:58,fontSize:22}}>{STYLES[curPod.style]?.icon||'🎙'}</div>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontWeight:700,fontSize:13.5,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{curPod.title}</div>
+                      <div style={{fontSize:11,color:'var(--tx3)'}}>{STYLES[curPod.style]?.label}</div>
+                    </div>
+                  </div>
+                  <div className="pod-wf" style={{marginBottom:11}}>
+                    {waveH.map((h,i)=><div key={i} className="pod-bar" style={{height:`${playId&&!paused?h:4}px`,opacity:playId&&!paused?1:.3}}/>)}
+                  </div>
+                  <div className="pod-prog" style={{marginBottom:5}}><div className="pod-prog-fill" style={{width:`${progress}%`}}/></div>
+                  <div style={{display:'flex',justifyContent:'space-between',marginBottom:13}}><span className="pod-time">{fmt(elapsed)}</span><span className="pod-time">~{fmt(totalRef.current)}</span></div>
+                  <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:13,marginBottom:13}}>
+                    <div className="pod-ctrl" onClick={()=>stopPlay()} title="Stop">⏹</div>
+                    <div className="pod-ctrl main" onClick={()=>playId?togglePause():play(curPod)}>{paused?'▶':playId?'⏸':'▶'}</div>
+                    <div className="pod-ctrl" onClick={()=>{stopPlay();setTimeout(()=>play(curPod),100);}}>↺</div>
+                  </div>
+                  <div style={{display:'flex',gap:7,justifyContent:'center',marginBottom:13}}>
+                    <span style={{fontSize:12,color:'var(--tx3)'}}>Speed:</span>
+                    {[0.75,1,1.25,1.5].map(r=><button key={r} className={`spd-btn ${spd===r?'on':''}`} onClick={()=>{setSpd(r);if(playId){stopPlay();setTimeout(()=>play(curPod),150);}}}>{r}x</button>)}
+                  </div>
+                </div>
+              )}
+              {!playId&&!paused&&(
+                <div className="card" style={{textAlign:'center',padding:24,marginTop:13}}>
+                  <div style={{fontSize:32,marginBottom:9}}>📻</div>
+                  <div style={{fontWeight:600,marginBottom:5}}>Select a podcast above to play it</div>
+                  <div style={{fontSize:12.5,color:'var(--tx3)'}}>Your device's built-in text-to-speech will read it aloud</div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   TIMER
+═══════════════════════════════════════ */
+function Timer({showToast}){
+  const[wm,setWm]=useLS('lrn_tw',25);const[bm,setBm]=useLS('lrn_tb',5);
+  const[isWork,setIsWork]=useState(true);const[running,setRunning]=useState(false);
+  const[secs,setSecs]=useState(wm*60);const[sessions,setSessions]=useLS('lrn_sess',0);
+  const R=72;const circ=2*Math.PI*R;const offset=circ-(secs/Math.max((isWork?wm:bm)*60,1))*circ;
+  useEffect(()=>{if(!running)setSecs(wm*60);},[wm]);
+  useEffect(()=>{
+    if(!running)return;
+    const id=setInterval(()=>{setSecs(s=>{if(s<=1){clearInterval(id);setRunning(false);const nx=!isWork;if(isWork)setSessions(n=>n+1);setIsWork(nx);setSecs((nx?bm:wm)*60);showToast(isWork?'🎉 Session done! Take a break.':'💪 Break over — focus time!','success');if('Notification'in window&&Notification.permission==='granted')new Notification('Learna',{body:isWork?'Break time!':'Back to work!'});return 0;}return s-1;});},1000);
+    return()=>clearInterval(id);
+  },[running,isWork,wm,bm]);
+  const fmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+  return(
+    <div className="fade-up">
+      <div style={{marginBottom:18}}><div className="ph">Pomodoro Timer</div><div className="ps">Structured focus sessions with timed breaks</div></div>
+      <div className="g2">
+        <div className="card" style={{textAlign:'center',padding:26}}>
+          <div className="ring">
+            <svg width="158" height="158" viewBox="0 0 158 158"><circle className="ring-bg" cx="79" cy="79" r={R}/><circle className={`ring-fill${isWork?'':' brk'}`} cx="79" cy="79" r={R} strokeDasharray={circ} strokeDashoffset={offset}/></svg>
+            <div className="ring-label"><div className="ring-time">{fmt(secs)}</div><div className="ring-mode">{isWork?'Focus':'Break'}</div></div>
+          </div>
+          <div style={{display:'flex',gap:8,justifyContent:'center',marginBottom:15}}>
+            <button className="btn btn-p" onClick={()=>{setRunning(r=>!r);if('Notification'in window)Notification.requestPermission();}}>{running?'⏸ Pause':'▶ Start'}</button>
+            <button className="btn btn-g" onClick={()=>{setRunning(false);setSecs(wm*60);setIsWork(true);}}>↺ Reset</button>
+          </div>
+          <div style={{display:'flex',gap:5,justifyContent:'center',flexWrap:'wrap',marginBottom:5}}>{[...Array(Math.min(sessions,8))].map((_,i)=><span key={i} style={{fontSize:17}}>🍅</span>)}</div>
+          <div style={{fontSize:12,color:'var(--tx3)'}}>{sessions} session{sessions!==1?'s':''} today</div>
+        </div>
+        <div>
+          <div className="card" style={{marginBottom:11}}>
+            <div style={{fontWeight:700,marginBottom:13}}>Settings</div>
+            {[{l:'Focus (min)',v:wm,s:setWm,min:5,max:90},{l:'Break (min)',v:bm,s:setBm,min:1,max:30}].map(({l,v,s,min,max})=>(
+              <div key={l} style={{marginBottom:13}}>
+                <div style={{display:'flex',justifyContent:'space-between',fontSize:13,marginBottom:5}}><span style={{color:'var(--tx2)'}}>{l}</span><span style={{fontFamily:'var(--fm)',color:'var(--ac)'}}>{v} min</span></div>
+                <input type="range" min={min} max={max} value={v} onChange={e=>s(parseInt(e.target.value))} style={{width:'100%',accentColor:'var(--ac)'}}/>
+              </div>
+            ))}
+          </div>
+          <div className="card">
+            <div style={{fontWeight:700,marginBottom:9}}>Presets</div>
+            {[{n:'Classic Pomodoro',w:25,b:5},{n:'Deep Work',w:50,b:10},{n:'Quick Sprint',w:15,b:3},{n:'Ultra Focus',w:90,b:20}].map(p=>(
+              <button key={p.n} className="btn btn-g btn-sm" style={{width:'100%',justifyContent:'space-between',marginBottom:5}} onClick={()=>{setWm(p.w);setBm(p.b);setSecs(p.w*60);setRunning(false);setIsWork(true);}}>
+                <span>{p.n}</span><span style={{fontFamily:'var(--fm)',color:'var(--tx3)'}}>{p.w}+{p.b}m</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   REMINDERS
+═══════════════════════════════════════ */
+function Reminders({showToast}){
+  const[reminders,setReminders]=useLS('lrn_rem',[]);const[text,setText]=useState('');const[time,setTime]=useState('');const[repeat,setRepeat]=useState('once');
+  const add=()=>{if(!text.trim()||!time)return;setReminders(p=>[...p,{id:Date.now(),text:text.trim(),time,repeat,active:true}]);setText('');setTime('');showToast('Reminder set!','success');};
+  useEffect(()=>{const check=()=>{const n=new Date();const hm=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;reminders.forEach(r=>{if(r.active&&r.time===hm){showToast(`⏰ ${r.text}`,'success');if('Notification'in window&&Notification.permission==='granted')new Notification('Learna',{body:r.text});if(r.repeat==='once')setReminders(p=>p.map(x=>x.id===r.id?{...x,active:false}:x));}});};const id=setInterval(check,28000);return()=>clearInterval(id);},[reminders]);
+  return(
+    <div className="fade-up">
+      <div style={{marginBottom:18}}><div className="ph">Reminders</div><div className="ps">Schedule study alarms and break reminders</div></div>
+      <div className="g2">
+        <div className="card">
+          <div style={{fontWeight:700,marginBottom:13}}>New Reminder</div>
+          <label className="lbl">Message</label>
+          <input className="inp" placeholder="e.g. Review Chapter 5, Take a break..." value={text} onChange={e=>setText(e.target.value)} style={{marginBottom:9}} onKeyDown={e=>{if(e.key==='Enter')add();}}/>
+          <label className="lbl">Time</label>
+          <input type="time" className="inp" value={time} onChange={e=>setTime(e.target.value)} style={{marginBottom:9}}/>
+          <label className="lbl">Repeat</label>
+          <select className="sel" value={repeat} onChange={e=>setRepeat(e.target.value)} style={{marginBottom:13}}>
+            <option value="once">Once</option><option value="daily">Every day</option><option value="weekdays">Weekdays only</option>
+          </select>
+          <button className="btn btn-p" onClick={add} disabled={!text.trim()||!time}>+ Add Reminder</button>
+        </div>
+        <div className="card">
+          <div style={{fontWeight:700,marginBottom:11}}>Active Reminders ({reminders.filter(r=>r.active).length})</div>
+          {reminders.length===0?<div className="empty" style={{padding:'13px 0'}}><div className="empty-ic">⏰</div><p>No reminders set</p></div>:
+          reminders.map(r=>(
+            <div key={r.id} style={{display:'flex',alignItems:'center',gap:8,padding:'9px 0',borderBottom:'1px solid var(--bd)'}}>
+              <div style={{flex:1}}><div style={{fontSize:13,fontWeight:600,color:r.active?'var(--tx)':'var(--tx3)',textDecoration:r.active?'none':'line-through'}}>{r.text}</div><div style={{fontSize:11,color:'var(--tx3)',fontFamily:'var(--fm)'}}>{r.time} · {r.repeat}</div></div>
+              <div className={`tog ${r.active?'on':''}`} onClick={()=>setReminders(p=>p.map(x=>x.id===r.id?{...x,active:!x.active}:x))}/>
+              <button className="btn btn-g btn-sm" onClick={()=>setReminders(p=>p.filter(x=>x.id!==r.id))}>✕</button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   SETTINGS
+═══════════════════════════════════════ */
+function Settings({apiKey,setApiKey,provider,setProvider,theme,setTheme,user,setUser,showToast,openWP,wallpaper,wallpaperImg}){
+  const[keyIn,setKeyIn]=useState(apiKey);const[show,setShow]=useState(false);const[hue,setHue]=useState(165);
+  const prov={
+    groq:{n:'Groq — Llama 3.3 70B',free:'100% Free · No quota',url:'console.groq.com',note:'★ Recommended — fastest and completely free'},
+    gemini:{n:'Google Gemini 1.5 Flash',free:'Free with rate limits',url:'aistudio.google.com',note:'Free but per-minute quota applies'},
+    openai:{n:'OpenAI — GPT-4o Mini',free:'$5 free credit',url:'platform.openai.com',note:'High quality, needs payment after credit'},
+    anthropic:{n:'Anthropic — Claude Haiku',free:'$5 free credit',url:'console.anthropic.com',note:'Very smart, needs payment after credit'},
+  };
+  const doTheme=t=>{applyTheme(t);setTheme(t);};
+  const doHue=h=>{setHue(h);const a=hue2hex(h);const{r,g,b}=hex2rgb(a);doTheme({id:'custom',n:'Custom',a,r,g,b});};
+  const wpPreview=wallpaperImg?{backgroundImage:`url(${wallpaperImg})`,backgroundSize:'cover',backgroundPosition:'center'}:{background:(WPS.find(w=>w.id===wallpaper)||WPS[0]).css};
+  return(
+    <div className="fade-up">
+      <div style={{marginBottom:18}}><div className="ph">Settings</div><div className="ps">Configure AI, appearance, and preferences</div></div>
+      <div className="g2">
+        <div>
+          <div className="card" style={{marginBottom:13}}>
+            <div style={{fontWeight:700,marginBottom:13,fontSize:14}}>🔑 AI Provider</div>
+            <label className="lbl">Provider</label>
+            <select className="sel" value={provider} onChange={e=>setProvider(e.target.value)} style={{marginBottom:11}}>
+              <option value="groq">Groq — Llama 3.3 70B (★ FREE, Recommended)</option>
+              <option value="gemini">Google Gemini 1.5 Flash</option>
+              <option value="openai">OpenAI GPT-4o Mini</option>
+              <option value="anthropic">Anthropic Claude Haiku</option>
+            </select>
+            {prov[provider]&&<div style={{background:'var(--s2)',border:'1px solid var(--bd)',borderRadius:'var(--Rs)',padding:'9px 11px',marginBottom:11,fontSize:12}}><div style={{fontWeight:700,marginBottom:2}}>{prov[provider].n}</div><div style={{color:'var(--ac)',marginBottom:2}}>✓ {prov[provider].free}</div><div style={{color:'var(--tx3)',marginBottom:4,fontSize:11.5}}>{prov[provider].note}</div><a href={`https://${prov[provider].url}`} target="_blank" rel="noreferrer" style={{color:'var(--info)',fontSize:11}}>Get key at {prov[provider].url} →</a></div>}
+            <label className="lbl">API Key</label>
+            <div style={{display:'flex',gap:7,marginBottom:5}}>
+              <input className="inp" type={show?'text':'password'} placeholder={provider==='groq'?'gsk_...':provider==='openai'?'sk-...':provider==='gemini'?'AIza...':'sk-ant-...'} value={keyIn} onChange={e=>setKeyIn(e.target.value)} style={{flex:1}}/>
+              <button className="btn btn-g" onClick={()=>setShow(s=>!s)}>{show?'🙈':'👁'}</button>
+            </div>
+            <div style={{fontSize:11,color:'var(--tx3)',marginBottom:11}}>Stored only in your browser. Never shared with anyone.</div>
+            <button className="btn btn-p" onClick={()=>{setApiKey(keyIn);showToast('API key saved!','success');}}>Save Key</button>
+          </div>
+          <div className="card">
+            <div style={{fontWeight:700,marginBottom:13,fontSize:14}}>👤 Account</div>
+            <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:13}}>
+              <div className="avatar" style={{width:40,height:40,fontSize:15}}>{user.name[0]}</div>
+              <div><div style={{fontWeight:700}}>{user.name}</div><div style={{fontSize:12,color:'var(--tx3)'}}>{user.email}</div></div>
+            </div>
+            <div className="srow"><div><h4>Study Streak</h4><p>Consecutive days</p></div><span className="badge bo">🔥 {parseInt(localStorage.getItem('streak')||0)} days</span></div>
+            <div className="srow"><div><h4>Notifications</h4><p>For timers and reminders</p></div><button className="btn btn-g btn-sm" onClick={()=>Notification.requestPermission().then(p=>showToast(p==='granted'?'Notifications enabled!':'Permission denied','success'))}>Enable</button></div>
+            <div style={{marginTop:13}}><button className="btn btn-r btn-sm" onClick={()=>{if(confirm('Sign out and clear ALL data?')){localStorage.clear();setUser(null);}}}>Sign Out & Clear Data</button></div>
+          </div>
+        </div>
+        <div>
+          <div className="card" style={{marginBottom:13}}>
+            <div style={{fontWeight:700,marginBottom:13,fontSize:14}}>🎨 Accent Colour</div>
+            <div className="th-grid">
+              {THEMES.map(t=><div key={t.id} className={`th-tile ${theme?.id===t.id?'on':''}`} onClick={()=>doTheme(t)} title={t.n}><div className="th-dot" style={{background:t.a}}/><div className="th-name">{t.n}</div></div>)}
+            </div>
+            <label className="lbl">Custom Hue</label>
+            <input type="range" min="0" max="360" value={hue} onChange={e=>doHue(parseInt(e.target.value))} className="hue-sl"/>
+            <div style={{display:'flex',alignItems:'center',gap:7,marginTop:7}}>
+              <div style={{width:16,height:16,borderRadius:'50%',background:hue2hex(hue),border:'1px solid var(--bd2)',flexShrink:0}}/>
+              <span style={{fontSize:11,color:'var(--tx3)',fontFamily:'var(--fm)'}}>{hue2hex(hue)}</span>
+            </div>
+          </div>
+          <div className="card">
+            <div style={{fontWeight:700,marginBottom:11,fontSize:14}}>🖼 Dashboard Wallpaper</div>
+            <div style={{width:'100%',aspectRatio:'16/9',borderRadius:'var(--R)',overflow:'hidden',marginBottom:11,cursor:'pointer',position:'relative'}} onClick={openWP}>
+              <div style={{width:'100%',height:'100%',...wpPreview}}/>
+              <div style={{position:'absolute',inset:0,background:'rgba(0,0,0,.38)',display:'flex',alignItems:'center',justifyContent:'center'}}><span style={{color:'#fff',fontSize:13,fontWeight:600}}>Click to Change</span></div>
+            </div>
+            <button className="btn btn-g btn-sm" onClick={openWP}>🖼 Open Wallpaper Picker</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   ROOT APP
+═══════════════════════════════════════ */
+function App(){
+  const[user,setUser]=useLS('lrn_user',null);
+  const[apiKey,setApiKey]=useLS('lrn_key','');
+  const[provider,setProvider]=useLS('lrn_prov','groq');
+  const[theme,setTheme]=useLS('lrn_theme',null);
+  const[notes,setNotes]=useLS('lrn_notes',[]);
+  const[flashcards,setFlashcards]=useLS('lrn_fc',[]);
+  const[quizScores,setQuizScores]=useLS('lrn_qs',[]);
+  const[page,setPage]=useState('dashboard');
+  const[toast,setToast]=useState(null);
+  const[sbOpen,setSbOpen]=useLS('lrn_sb',true);
+  const[wallpaper,setWallpaper]=useLS('lrn_wp','default');
+  const[wallpaperImg,setWallpaperImg]=useLS('lrn_wpi',null);
+  const[wpOpen,setWpOpen]=useState(false);
+
+  useEffect(()=>{if(theme)applyTheme(theme);},[]);
+  useEffect(()=>{
+    const today=new Date().toDateString();const last=localStorage.getItem('lrn_lastv');
+    if(last!==today){const y=new Date(Date.now()-86400000).toDateString();const s=parseInt(localStorage.getItem('streak')||0);localStorage.setItem('streak',last===y?s+1:1);localStorage.setItem('lrn_lastv',today);}
+  },[]);
+
+  const showToast=(msg,type='info')=>setToast({msg,type});
+  const handleWP=(id,img)=>{setWallpaper(id);setWallpaperImg(img||null);setWpOpen(false);showToast('Wallpaper updated!','success');};
+
+  const NAV=[
+    {id:'dashboard',ic:'⊟',label:'Dashboard'},
+    {id:'research',ic:'🔍',label:'Research'},
+    {id:'upload',ic:'⊕',label:'Upload'},
+    {id:'chat',ic:'◈',label:'AI Tutor'},
+    {id:'voice',ic:'🎤',label:'Voice Tutor'},
+    {id:'podcast',ic:'🎙',label:'Podcast'},
+    {id:'flashcards',ic:'⊞',label:'Flashcards'},
+    {id:'quiz',ic:'◎',label:'Quiz'},
+    {id:'timer',ic:'◷',label:'Timer'},
+    {id:'reminders',ic:'◐',label:'Reminders'},
+    {id:'settings',ic:'⊙',label:'Settings'},
+  ];
+
+  const props={apiKey,provider,showToast,notes,setNotes,flashcards,setFlashcards,quizScores,setQuizScores,user,setUser,theme,setTheme,setApiKey,setProvider,setPage,wallpaper,wallpaperImg,openWP:()=>setWpOpen(true)};
+
+  if(!user)return(
+    <div className="ob">
+      <div className="ob-box">
+        <h1>Learn<em>a</em></h1>
+        <div style={{color:'var(--tx2)',fontSize:13,marginBottom:18}}>Free, unlimited AI study assistant with voice, podcast, and deep research.</div>
+        <div style={{display:'flex',flexDirection:'column',gap:5,margin:'0 0 18px',padding:'12px',background:'var(--s2)',borderRadius:'var(--Rs)'}}>
+          {['🔍 Deep research engine — thorough academic explanations','📄 PDF upload with automatic text extraction','🎤 Voice tutor — speak questions, hear answers','🎙 AI podcast generator from your notes','🎴 Unlimited flashcard decks','🎯 MCQ & open-ended quizzes with AI grading','🎨 Custom themes and wallpapers'].map((f,i)=>(
+            <div key={i} style={{display:'flex',gap:7,fontSize:12.5,color:'var(--tx2)'}}><span style={{color:'var(--ac)'}}>◆</span>{f}</div>
+          ))}
+        </div>
+        <button className="g-btn" onClick={()=>{const name=window.prompt('Enter your name:');if(!name)return;const email=window.prompt('Enter your email (optional):')||'student@learna.app';setUser({name:name.trim()||'Student',email});}}>
+          <div className="g-logo"/>Continue with Google
+        </button>
+        <div className="demo-lnk" onClick={()=>setUser({name:'Demo Student',email:'demo@learna.app'})}>Skip — continue in demo mode</div>
+      </div>
+    </div>
+  );
+
+  const renderPage=()=>{
+    switch(page){
+      case 'dashboard':return<Dashboard {...props}/>;
+      case 'research':return<Research {...props}/>;
+      case 'upload':return<Upload {...props}/>;
+      case 'chat':return<Chat {...props}/>;
+      case 'voice':return<Voice {...props}/>;
+      case 'podcast':return<Podcast {...props}/>;
+      case 'flashcards':return<Flashcards {...props}/>;
+      case 'quiz':return<Quiz {...props}/>;
+      case 'timer':return<Timer {...props}/>;
+      case 'reminders':return<Reminders {...props}/>;
+      case 'settings':return<Settings {...props}/>;
+      default:return<Dashboard {...props}/>;
+    }
+  };
+
+  return(
+    <div style={{display:'flex',height:'100vh',overflow:'hidden'}}>
+      <div className={`sb ${sbOpen?'':'slim'}`}>
+        <div className="sb-head">
+          <div className="sb-brand"><h1>Learna</h1><span>AI Study App</span></div>
+          <div className="sb-tog" onClick={()=>setSbOpen(o=>!o)} title={sbOpen?'Collapse':'Expand'}>{sbOpen?'‹':'›'}</div>
+        </div>
+        <div style={{flex:1,overflowY:'auto',overflowX:'hidden',paddingTop:3}}>
+          {NAV.slice(0,1).map(n=>(
+            <div key={n.id} data-label={n.label} className={`nav ${page===n.id?'on':''}`} onClick={()=>setPage(n.id)}>
+              <span className="nav-ic">{n.ic}</span><span className="nav-lbl">{n.label}</span>
+            </div>
+          ))}
+          <div className="sb-sec">Study Tools</div>
+          {NAV.slice(1,10).map(n=>(
+            <div key={n.id} data-label={n.label} className={`nav ${page===n.id?'on':''}`} onClick={()=>setPage(n.id)}>
+              <span className="nav-ic">{n.ic}</span><span className="nav-lbl">{n.label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="sb-foot">
+          <div className="sb-sec">Account</div>
+          {NAV.slice(10).map(n=>(
+            <div key={n.id} data-label={n.label} className={`nav ${page===n.id?'on':''}`} onClick={()=>setPage(n.id)}>
+              <span className="nav-ic">{n.ic}</span><span className="nav-lbl">{n.label}</span>
+            </div>
+          ))}
+          <div className="user-row">
+            <div className="avatar">{user.name[0].toUpperCase()}</div>
+            <div className="user-inf">
+              <div style={{fontSize:12,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{user.name}</div>
+              <div style={{fontSize:9.5,color:'var(--ac)',fontFamily:'var(--fm)',textTransform:'uppercase'}}>{provider}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{flex:1,overflow:'hidden',display:'flex',flexDirection:'column',minWidth:0}}>
+        <div style={{flex:1,overflowY:'auto',padding:'24px 28px'}}>
+          {!apiKey&&page!=='settings'&&(
+            <div className="api-ban">
+              <span style={{fontSize:19,flexShrink:0}}>🔑</span>
+              <div style={{flex:1}}>
+                <div style={{fontWeight:700,marginBottom:3,fontSize:13.5}}>Add a free Groq API key to unlock all AI features</div>
+                <div style={{fontSize:12.5,color:'var(--tx2)',marginBottom:8}}><strong style={{color:'var(--ac)'}}>Groq is 100% free</strong> — no credit card. Get your key at <a href="https://console.groq.com" target="_blank" rel="noreferrer" style={{color:'var(--info)'}}>console.groq.com</a> in 30 seconds.</div>
+                <button className="btn btn-p btn-sm" onClick={()=>setPage('settings')}>Go to Settings →</button>
+              </div>
+            </div>
+          )}
+          {renderPage()}
+        </div>
+      </div>
+
+      {wpOpen&&<WallpaperPicker current={wallpaper} onSelect={handleWP} onClose={()=>setWpOpen(false)}/>}
+      {toast&&<Toast msg={toast.msg} type={toast.type} onClose={()=>setToast(null)}/>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
